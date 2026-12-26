@@ -20,7 +20,30 @@
   margin: 0 auto;
   gap: 1.5rem;
   padding-bottom: 2rem;
-  overflow: hidden;
+  overflow-y: auto; // the layout has a fixed height, and an answer can be longer
+}
+
+// On a phone the history column leaves no room for the form: stack them and let
+// the page scroll.
+@media (max-width: 768px) {
+  .chat-layout {
+    flex-direction: column;
+    height: auto;
+  }
+
+  app-chat-sidebar {
+    width: 100%;
+    height: auto;
+    max-height: 12rem;
+    overflow-y: auto;
+  }
+
+  .feature-container {
+    height: auto;
+    width: 100%;
+    box-sizing: border-box;
+    overflow-y: visible;
+  }
 }
 
 .ai-module-viewport-trigger {
