@@ -14,7 +14,8 @@
 }
 
 .nav-container {
-  max-width: 1400px;
+  /* No max-width: the auto margins shrink this to its content. One row needs
+     about 1970px, and with less room the links wrap instead of leaving the bar. */
   margin: 0 auto;
   padding: 1rem 2rem;
   display: flex;
@@ -22,7 +23,7 @@
   align-items: center;
   gap: 2rem;
 
-  @media (max-width: 768px) {
+  @media (max-width: 1024px) {
     flex-direction: column;
     gap: 1rem;
     padding: 1rem;
@@ -30,6 +31,7 @@
 }
 
 .nav-brand {
+  flex-shrink: 0;
   color: white;
 
   h1 {
@@ -108,20 +110,20 @@
     opacity: 0.9;
   }
 
-  @media (max-width: 768px) {
+  @media (max-width: 1024px) {
     text-align: center;
   }
 }
 
 .nav-links {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   list-style: none;
   margin: 0;
   padding: 0;
 
-  @media (max-width: 768px) {
-    flex-wrap: wrap;
+  @media (max-width: 1024px) {
     justify-content: center;
   }
 }
@@ -153,7 +155,7 @@
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
   }
 
-  @media (max-width: 768px) {
+  @media (max-width: 1024px) {
     padding: 0.625rem 1rem;
     font-size: 0.875rem;
   }
@@ -164,7 +166,14 @@
 }
 
 .nav-label {
+  /* Icon-only on phones. Hidden from sight but not from assistive technology:
+     the icon is aria-hidden, so this is the only name the link has. */
   @media (max-width: 480px) {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
