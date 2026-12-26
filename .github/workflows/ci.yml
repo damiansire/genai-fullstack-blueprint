@@ -15,9 +15,9 @@ jobs:
   build-and-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           # Node 24 covers the native features this repo relies on: TypeScript
           # execution via tsx, `node:test` module mocks, and `--env-file-if-exists`.
@@ -54,7 +54,7 @@ jobs:
   docker-smoke:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # compose needs an env file (env_file: .env) and values for ${...}
       # interpolation. The env.example placeholders are enough to boot: the health
