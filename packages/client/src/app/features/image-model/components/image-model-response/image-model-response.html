@@ -1,16 +1,21 @@
 <div class="image-response">
-  <h3><span aria-hidden="true">✅</span> OCR Results</h3>
+  <h3><span aria-hidden="true">✅</span> Sample OCR Result</h3>
+
+  <p class="sample-notice" role="note">
+    <strong>This is sample text, not text from your image.</strong> No model read the file. The
+    text, scores, positions, dimensions and size below are made-up examples.
+  </p>
 
   <div class="response-content">
-    <h4>Extracted Text:</h4>
+    <h4>Sample Text:</h4>
     <div class="text-output">
-      {{ response()?.data?.result?.text || 'No text detected' }}
+      {{ response()?.data?.result?.text || 'No sample text' }}
     </div>
   </div>
 
   @if (response()?.data?.result?.annotations && response()?.data?.result?.annotations.length > 0) {
     <div class="annotations-info">
-      <h4>Text Annotations ({{ response()?.data?.result?.annotations.length }}):</h4>
+      <h4>Sample Annotations ({{ response()?.data?.result?.annotations.length }}):</h4>
       <div class="annotations-list">
         @for (annotation of response()?.data?.result?.annotations; track $index) {
           <div class="annotation-item">
@@ -34,7 +39,7 @@
 
   @if (response()?.data?.result?.imageInfo) {
     <div class="image-info">
-      <h4>Image Information:</h4>
+      <h4>Sample Image Information:</h4>
       <div class="image-stats">
         <div class="stat">
           <span class="stat-label">Dimensions:</span>

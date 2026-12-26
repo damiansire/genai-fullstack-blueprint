@@ -1,10 +1,15 @@
 <div class="feature-container">
   <header class="feature-header">
     <h1>
-      <span aria-hidden="true">{{ icons.search }}</span> Image Model - Google Vision OCR
+      <span aria-hidden="true">{{ icons.search }}</span> Image OCR (Simulated)
     </h1>
-    <p>Extract text from images using Google's Vision OCR model</p>
+    <p>Try the image upload and see what an OCR result looks like</p>
   </header>
+
+  <p class="sample-notice" role="note">
+    <strong>Simulated demo.</strong> No model reads your image. The server checks the file and
+    answers with sample text, whatever the image says.
+  </p>
 
   <div class="feature-content">
     <section class="upload-and-form-section">
@@ -33,7 +38,7 @@
           [loading]="imageModelResource.isLoading()"
           [error]="fileError() || imageModelResource.error()?.message || null"
           [response]="response()"
-          loadingMessage="Processing image and extracting text..."
+          loadingMessage="Preparing a sample result..."
           (retry)="imageModelResource.reload()"
         >
           <app-image-model-response [response]="response()" />

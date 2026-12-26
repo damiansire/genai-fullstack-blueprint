@@ -44,6 +44,11 @@ so as long as they remain true:
    security review (`SECURITY.md`). Single-process in-memory state (rate
    limits, circuit breakers) is correct for one node and wrong for a fleet.
 
+6. **Image OCR is simulated.** The `google-vision-ocr` plugin never calls a
+   provider, with or without an API key: it answers with sample text. The upload,
+   its validation and the shape of the answer are real. The page says so before
+   and after a run.
+
 ## Consequences
 
 - Anyone extending the scaffold knows which walls are load-bearing and which
