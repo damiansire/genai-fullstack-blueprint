@@ -1,9 +1,12 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { ApplicationRef } from '@angular/core';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { ApplicationRef, CUSTOM_ELEMENTS_SCHEMA, Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { API_CONFIG } from '../../core/tokens/api-config';
+import { ImageModelResponse } from './components/image-model-response/image-model-response';
 import { ImageModel } from './image-model';
 
 const INVOKE_URL = 'http://localhost:3000/api/models/google-vision-ocr/invoke';
@@ -58,5 +61,54 @@ describe('ImageModel (OCR page)', () => {
     expect(page.imageModelResource.isLoading()).toBe(false);
     expect(page.imageModelResource.error()?.message).toContain('413');
     expect(page.response()).toBeNull();
+  });
+});
+
+/**
+ * The plugin behind this page is simulated: no model reads the image. These
+ * render the real templates, with the child components left as plain elements,
+ * so the notice cannot be dropped from either place without a test failing.
+ */
+describe('Image OCR page says its results are samples', () => {
+  const PAGE_DIR = join(process.cwd(), 'src/app/features/image-model');
+
+  function render(component: Type<unknown>, templateFile: string): HTMLElement {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: API_CONFIG, useValue: { baseUrl: 'http://localhost:3000/api' } },
+      ],
+    });
+    TestBed.overrideComponent(component, {
+      set: {
+        template: readFileSync(join(PAGE_DIR, templateFile), 'utf8'),
+        templateUrl: undefined,
+        styleUrl: undefined,
+        imports: [],
+        schemas: [CUSTOM_ELEMENTS_SCHEMA],
+      },
+    });
+    const fixture = TestBed.createComponent(component);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('before a run, next to the form', () => {
+    const page = render(ImageModel, 'image-model.html');
+
+    expect(page.querySelector('[role="note"]')?.textContent).toMatch(/no model reads your image/i);
+    expect(page.textContent).not.toMatch(/google|extract/i);
+  });
+
+  it('after a run, next to the text', () => {
+    const card = render(
+      ImageModelResponse,
+      'components/image-model-response/image-model-response.html',
+    );
+
+    expect(card.querySelector('[role="note"]')?.textContent).toMatch(/sample text/i);
+    expect(card.textContent).not.toMatch(/extracted|detected/i);
   });
 });

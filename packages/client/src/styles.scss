@@ -248,6 +248,16 @@ textarea.form-control {
   min-height: 100px;
 }
 
+/* Shared notice for pages that show sample data instead of a model's answer */
+.sample-notice {
+  padding: 0.75rem 1rem;
+  background: var(--color-blue-bg);
+  border-left: 4px solid var(--color-blue);
+  border-radius: var(--radius-sm);
+  font-size: 0.95rem;
+  color: var(--color-text);
+}
+
 /* Shared stat styles */
 .stat {
   display: flex;
