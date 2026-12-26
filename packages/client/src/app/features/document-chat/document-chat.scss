@@ -243,3 +243,50 @@
     color: var(--text-2);
   }
 }
+
+// Side by side, the two panels and the history column need more than 920px. In
+// a narrower window the send button was pushed out of the panel, where nothing
+// could scroll to it: stack the panels and let the page scroll instead.
+@media (max-width: 960px) {
+  .chat-layout {
+    height: auto;
+  }
+
+  .rag-container {
+    height: auto;
+    min-width: 0;
+    overflow: visible;
+  }
+
+  .split-view {
+    flex-direction: column;
+  }
+
+  .document-panel,
+  .chat-panel {
+    flex: none;
+  }
+
+  // A long answer scrolls inside the panel, so the field stays next to it.
+  .chat-panel {
+    height: 70vh;
+    min-height: 18rem;
+  }
+
+  .chat-input-area input {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  .chat-layout {
+    flex-direction: column;
+  }
+
+  app-chat-sidebar {
+    width: 100%;
+    height: auto;
+    max-height: 12rem;
+    overflow-y: auto;
+  }
+}
