@@ -46,8 +46,13 @@ updates:
         update-types:
           - major
       # Without majors: one that cannot be installed yet would hold back the rest.
+      # The '*' matters: Dependabot ranks a group without patterns above one that
+      # matches by wildcard, so without it this group would take the tools of the
+      # `angular` group.
       dev-dependencies:
         dependency-type: development
+        patterns:
+          - '*'
         update-types:
           - minor
           - patch
