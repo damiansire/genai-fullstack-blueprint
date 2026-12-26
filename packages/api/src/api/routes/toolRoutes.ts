@@ -33,11 +33,12 @@ export function createToolRoutes(postAuthChain: RequestHandler[] = []): Router {
   // args: { query: "..." } }. The agentic loop in invoke-model.usecase.ts
   // calls this endpoint and injects the returned schemas at the END of the
   // context window so the static System Prompt prefix stays cache-valid.
+  // An empty query lists the registry (the Tool Explorer opens with one).
   router.post('/search', async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { query, limit } = req.body as { query?: string; limit?: number };
 
-      if (!query) {
+      if (typeof query !== 'string') {
         throw ApiError.badRequest('Body must include a "query" string');
       }
 

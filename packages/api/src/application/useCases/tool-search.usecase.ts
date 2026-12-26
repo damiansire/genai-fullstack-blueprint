@@ -44,7 +44,8 @@ export interface RegisterToolDTO {
 
 export class ToolSearchUseCase extends UseCase<ToolSearchDTO, ToolResult[]> {
   protected async executeImpl(dto?: ToolSearchDTO): Promise<ToolResult[]> {
-    if (!dto?.query || dto.query.trim().length === 0) {
+    // An empty query is valid and matches every tool, as in MCP `tools/list`.
+    if (typeof dto?.query !== 'string') {
       throw ApiError.badRequest('Search query is required');
     }
 

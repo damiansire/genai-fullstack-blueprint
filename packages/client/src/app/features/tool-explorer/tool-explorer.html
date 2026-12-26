@@ -30,6 +30,10 @@
           <div class="te-skeleton-item"></div>
         }
       </div>
+    } @else if (toolListError()) {
+      <div class="te-empty" role="alert">
+        <p>Could not load the tools: {{ toolListError() }}</p>
+      </div>
     } @else if (!hasResults()) {
       <div class="te-empty" role="status">
         <span aria-hidden="true">{{ icons.empty }}</span>
