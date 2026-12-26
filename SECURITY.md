@@ -20,9 +20,11 @@ unpatched vulnerability.
   not the key value itself (`apiKeyAuth.ts:106-130` parses `API_KEY_*` into
   `{ id: envKey, key, permissions }`; only `id` is ever passed to the logger).
 - Provider credentials (`GEMINI_API_KEY`, `OPENAI_API_KEY`) are read from
-  `process.env` at call time and only ever placed inside the outbound request URL
-  / `Authorization` header sent to the provider (`plugins/gemini-image-gen/index.ts`,
-  `plugins/openai-chat/index.ts`) - never passed to `logger.*`.
+  `process.env` at call time and only ever placed in a request header sent to the
+  provider: `x-goog-api-key` (`infrastructure/ai/gemini-client.ts`, shared by the
+  Gemini plugins) and `Authorization` (`plugins/openai-chat/index.ts`). They are
+  never in a URL and never passed to `logger.*`. `gemini-client.ts` also removes the
+  key from the errors that Google sends back, which are logged and can quote it.
 - Verified with a repo-wide check: no `logger.*` call anywhere in `packages/api/src`
   references `apiKey`/`API_KEY` as a value (only as the env-var name string above).
 - API key comparison uses `timingSafeEqual` (`apiKeyAuth.ts:88`), not `===`, so a

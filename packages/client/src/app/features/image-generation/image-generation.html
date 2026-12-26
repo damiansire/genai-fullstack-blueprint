@@ -3,7 +3,7 @@
     <h1 class="gradient-title">
       <span aria-hidden="true">{{ icons.banana }}</span> Nano Banana - Image Generation
     </h1>
-    <p>Generate and edit images with Gemini 2.5 Flash</p>
+    <p>Generate and edit images with Gemini 3.1 Flash Lite Image (Nano Banana 2 Lite)</p>
   </header>
 
   <div class="feature-content feature-content--wide">
@@ -88,7 +88,7 @@
               <label for="aspectRatio" class="form-label">Aspect Ratio</label>
               <select id="aspectRatio" [formField]="imageGenForm.aspectRatio" class="form-control">
                 @for (ratio of aspectRatios; track ratio.value) {
-                  <option [value]="ratio.value">{{ ratio.label }} - {{ ratio.resolution }}</option>
+                  <option [value]="ratio.value">{{ ratio.label }}</option>
                 }
               </select>
             </div>
