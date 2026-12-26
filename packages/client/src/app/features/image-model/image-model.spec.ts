@@ -70,8 +70,6 @@ describe('ImageModel (OCR page)', () => {
  * so the notice cannot be dropped from either place without a test failing.
  */
 describe('Image OCR page says its results are samples', () => {
-  const PAGE_DIR = join(process.cwd(), 'src/app/features/image-model');
-
   function render(component: Type<unknown>, templateFile: string): HTMLElement {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
@@ -83,7 +81,7 @@ describe('Image OCR page says its results are samples', () => {
     });
     TestBed.overrideComponent(component, {
       set: {
-        template: readFileSync(join(PAGE_DIR, templateFile), 'utf8'),
+        template: readFileSync(join(import.meta.dirname, templateFile), 'utf8'),
         templateUrl: undefined,
         styleUrl: undefined,
         imports: [],
