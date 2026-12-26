@@ -60,9 +60,6 @@ export class TextModel implements OnDestroy {
   textModel = signal({
     prompt: '',
     maxTokens: 256,
-    temperature: 0.7,
-    topP: 0.9,
-    topK: 40,
   });
 
   textForm = form(this.textModel, (s) => {
@@ -71,27 +68,18 @@ export class TextModel implements OnDestroy {
     maxLength(s.prompt, 8192, { message: 'Prompt must not exceed 8192 characters' });
     min(s.maxTokens, 1, { message: 'Max Tokens must be at least 1' });
     max(s.maxTokens, 1024, { message: 'Max Tokens must not exceed 1024' });
-    min(s.temperature, 0, { message: 'Temperature must be at least 0' });
-    max(s.temperature, 1, { message: 'Temperature must not exceed 1' });
-    min(s.topP, 0, { message: 'Top P must be at least 0' });
-    max(s.topP, 1, { message: 'Top P must not exceed 1' });
-    min(s.topK, 1, { message: 'Top K must be at least 1' });
-    max(s.topK, 100, { message: 'Top K must not exceed 100' });
   });
 
   // ─── Non-streaming httpResource (cache-first path) ─────────────────────────
   // Triggered only when stream is explicitly disabled.
   // In the current flow, stream is always true, so this acts as a fallback.
-  requestParams = signal<
-    | { prompt: string; maxTokens: number; temperature: number; topP: number; topK: number }
-    | undefined
-  >(undefined);
+  requestParams = signal<{ prompt: string; maxTokens: number } | undefined>(undefined);
 
   textModelResource = httpResource<ModelInvocationResponse>(() => {
     const params = this.requestParams();
     if (!params) return undefined;
     return {
-      url: `${this.apiConfig.baseUrl}/models/google-text-bison/invoke`,
+      url: `${this.apiConfig.baseUrl}/models/gemini-text-gen/invoke`,
       method: 'POST',
       body: params,
       headers: { 'Content-Type': 'application/json' },
@@ -133,13 +121,10 @@ export class TextModel implements OnDestroy {
       const payload = {
         prompt: model.prompt,
         maxTokens: model.maxTokens,
-        temperature: model.temperature,
-        topP: model.topP,
-        topK: model.topK,
       };
 
       // Patrón 4: single declarative call
-      this.aiStream.startStream('google-text-bison', { ...payload, stream: true });
+      this.aiStream.startStream('gemini-text-gen', { ...payload, stream: true });
     });
   }
 
@@ -147,9 +132,6 @@ export class TextModel implements OnDestroy {
     this.textModel.set({
       prompt: '',
       maxTokens: 256,
-      temperature: 0.7,
-      topP: 0.9,
-      topK: 40,
     });
     this.requestParams.set(undefined);
     // Resets all stream Signals and cancels any active fetch via AbortController

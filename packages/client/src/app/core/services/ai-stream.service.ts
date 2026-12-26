@@ -100,7 +100,7 @@ export class AiStreamService {
    * This is intentional and aligns with the "built-in over dependencies"
    * strategy: no @microsoft/fetch-event-source, no ngx-sse-client.
    *
-   * @param modelId The model endpoint to invoke (e.g. 'google-text-bison')
+   * @param modelId The model endpoint to invoke (e.g. 'gemini-text-gen')
    * @param payload The request body forwarded to the AI Gateway
    */
   async startStream(modelId: string, payload: object): Promise<void> {

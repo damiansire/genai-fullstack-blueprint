@@ -11,7 +11,7 @@ import { resilientTransport } from '../../infrastructure/http/resilient-transpor
  * one. This plugin implements the SAME `IModelStrategy` port every other
  * provider uses (see `domain/ai/strategy.interface.ts`) — that port IS the
  * provider abstraction, there is no separate "LLMProvider" interface to keep
- * in sync. It mirrors `google-text-bison`'s output shape
+ * in sync. It mirrors `gemini-text-gen`'s output shape
  * (`{ text, finishReason, usage }`) so `InvokeModelUseCase.processWithFallback`
  * (see `application/useCases/invoke-model.usecase.ts`) can fall back into it
  * transparently when the primary provider's circuit breaker opens.
@@ -76,7 +76,7 @@ export const modelId = 'openai-gpt-4o-mini';
 
 /**
  * JSON Schema for input validation (same request shape as
- * `google-text-bison`: single `prompt`, not a raw `messages[]` array, so the
+ * `gemini-text-gen`: single `prompt`, not a raw `messages[]` array, so the
  * two providers are interchangeable from the use case's point of view).
  */
 export const configSchema = {

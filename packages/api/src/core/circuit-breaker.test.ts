@@ -104,4 +104,28 @@ describe('CircuitBreaker', () => {
     // Only 1 consecutive failure after the reset, so still CLOSED.
     assert.equal(cb.getState(), 'CLOSED');
   });
+
+  it('passes an ignored error on without counting it, and lets the next caller probe', async () => {
+    const cb = new CircuitBreaker('t', {
+      failureThreshold: 1,
+      resetTimeoutMs: 1000,
+      isIgnored: (error) => error instanceof RangeError,
+    });
+    const ignored = () => Promise.reject(new RangeError('not the provider'));
+
+    await assert.rejects(cb.fire(ignored), /not the provider/);
+    assert.equal(cb.getState(), 'CLOSED');
+
+    await assert.rejects(cb.fire(fail), /boom/);
+    mock.timers.tick(1001);
+    await assert.rejects(cb.fire(ignored), /not the provider/);
+    assert.equal(cb.getState(), 'HALF_OPEN', 'an ignored error proves nothing about recovery');
+
+    let releaseProbe!: (v: string) => void;
+    const probe = cb.fire(() => new Promise<string>((resolve) => (releaseProbe = resolve)));
+    await assert.rejects(cb.fire(ok), /probe in flight/);
+    releaseProbe('ok');
+    assert.equal(await probe, 'ok');
+    assert.equal(cb.getState(), 'CLOSED');
+  });
 });

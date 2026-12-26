@@ -69,7 +69,7 @@ export class DocumentChat implements OnDestroy {
 
   private ask(question: string): void {
     this.lastQuestion = question;
-    this.aiStream.startStream('google-text-bison', {
+    this.aiStream.startStream('gemini-text-gen', {
       // The question as it is: a mention of a document would make the model invent one.
       prompt: question,
       maxTokens: 512,

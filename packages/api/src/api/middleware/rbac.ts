@@ -6,7 +6,7 @@ import { logger } from '../../core/logger.js';
 const MODEL_TIERS: Record<string, 'free' | 'premium'> = {
   'gemini-1.5-flash': 'free',
   'gemini-1.5-pro': 'premium',
-  'google-text-bison': 'free',
+  'gemini-text-gen': 'free',
   'google-vision-ocr': 'free',
   'gemini-image-gen': 'premium',
 };
