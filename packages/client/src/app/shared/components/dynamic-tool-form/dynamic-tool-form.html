@@ -28,8 +28,7 @@
     <div class="dtf-error" role="alert">
       <span class="dtf-error__icon" aria-hidden="true">⚠️</span>
       <p class="dtf-error__message">
-        Could not load schema for <strong>{{ toolName() }}</strong
-        >: {{ loadError() }}
+        Could not load schema for <strong>{{ toolName() }}</strong>: {{ loadError() }}
       </p>
       <button class="dtf-btn dtf-btn--secondary" (click)="toolResource.reload()">Retry</button>
     </div>
@@ -97,8 +96,7 @@
                       [attr.maxlength]="field.maxLength || null"
                       rows="4"
                       (input)="setFieldValue(form, field, $event)"
-                      >{{ getFieldValue(form, field) }}</textarea
-                    >
+                      >{{ getFieldValue(form, field) }}</textarea>
                   } @else if (field.controlType === 'select') {
                     <select
                       [id]="'dtf-' + form.toolName + '-' + field.key"
@@ -165,8 +163,7 @@
                 id="dtf-payload-preview"
                 class="dtf-preview__code"
                 aria-label="Current form values as JSON"
-                >{{ payloadPreview() }}</pre
-              >
+                >{{ payloadPreview() }}</pre>
             }
           </div>
 
