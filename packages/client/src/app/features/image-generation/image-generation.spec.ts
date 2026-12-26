@@ -94,11 +94,17 @@ describe('ImageGeneration page', () => {
     expect(panel().error).toBeNull();
     second.flush({
       success: true,
-      data: { result: { images: [{ data: 'aW1n', mimeType: 'image/png' }] } },
+      data: { result: { images: [{ data: 'aW1n', mimeType: 'image/jpeg' }] } },
     });
     await settle();
 
     expect(panel().error).toBeNull();
-    expect(panel().querySelector('img')?.src).toBe('data:image/png;base64,aW1n');
+    const image = panel().querySelector('img');
+    expect(image?.src).toBe('data:image/jpeg;base64,aW1n');
+    // Its own shape decides the size: a fixed one squashes every other ratio.
+    expect(image?.matches('[style], [width], [height]')).toBe(false);
+    expect(panel().querySelector<HTMLAnchorElement>('a[download]')?.download).toBe(
+      'gemini-generated-1.jpeg',
+    );
   });
 });

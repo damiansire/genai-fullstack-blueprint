@@ -140,13 +140,16 @@ describe('gemini-image-gen plugin — request-side multimodal input validation',
   });
 
   it('is a no-op when inputImages is omitted (text-to-image path unaffected)', async () => {
-    const fetchMock = mock.fn(async () => fakeResponse(200, { candidates: [] }));
+    const image = { data: 'b64', mimeType: 'image/png' };
+    const fetchMock = mock.fn(async () =>
+      fakeResponse(200, { candidates: [{ content: { parts: [{ inlineData: image }] } }] }),
+    );
     globalThis.fetch = fetchMock as unknown as typeof fetch;
 
     const strategy = new ModelStrategy();
     const output = await strategy.process({ prompt: 'a cat riding a bike' }, {});
     assert.equal(fetchMock.mock.callCount(), 1);
-    assert.deepEqual(output.result.images, []);
+    assert.deepEqual(output.result.images, [image]);
   });
 });
 
@@ -219,6 +222,42 @@ describe('gemini-image-gen plugin — the call to Google', () => {
       images: [{ data: 'ZmluYWw=', mimeType: 'image/jpeg' }],
       text: 'A red bicycle.',
     });
+  });
+
+  it('explains a blocked prompt, which comes back without candidates', async () => {
+    mockGoogle(200, { promptFeedback: { blockReason: 'PROHIBITED_CONTENT' } });
+
+    await assert.rejects(new ModelStrategy().process({ prompt: 'a red bicycle' }, {}), {
+      statusCode: 422,
+      message: 'Gemini blocked this prompt (PROHIBITED_CONTENT).',
+    });
+  });
+
+  it('explains an answer without an image, with the reason that Gemini gives', async () => {
+    mockGoogle(200, { candidates: [{ finishReason: 'IMAGE_SAFETY' }] });
+    await assert.rejects(new ModelStrategy().process({ prompt: 'a red bicycle' }, {}), {
+      statusCode: 502,
+      message: 'Gemini returned no image (finish reason: IMAGE_SAFETY).',
+    });
+
+    mock.restoreAll();
+    mockGoogle(200, {
+      candidates: [{ content: { parts: [{ text: 'I cannot draw that.' }] }, finishReason: 'STOP' }],
+    });
+    await assert.rejects(new ModelStrategy().process({ prompt: 'a red bicycle' }, {}), {
+      message: 'Gemini returned no image (finish reason: STOP). It answered: I cannot draw that.',
+    });
+  });
+
+  it('accepts text alone when only text was asked for', async () => {
+    mockGoogle(200, { candidates: [{ content: { parts: [{ text: 'A red bicycle.' }] } }] });
+
+    const { result } = await new ModelStrategy().process(
+      { prompt: 'a red bicycle', responseModalities: ['Text'] },
+      {},
+    );
+
+    assert.deepEqual(result, { images: [], text: 'A red bicycle.' });
   });
 
   for (const [name, value] of [
