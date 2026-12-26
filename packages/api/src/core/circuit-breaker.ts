@@ -20,8 +20,8 @@ export class CircuitBreaker extends EventEmitter {
   private state: CircuitBreakerState = 'CLOSED';
   private failureCount: number = 0;
   private nextAttempt: number = Date.now();
-  /** True while a single HALF_OPEN probe is in flight, so concurrent callers fast-fail. */
-  private halfOpenInFlight: boolean = false;
+  /** The single call testing recovery in HALF_OPEN, so concurrent callers fast-fail. */
+  private probe: symbol | null = null;
 
   constructor(
     private readonly name: string,
@@ -35,24 +35,25 @@ export class CircuitBreaker extends EventEmitter {
   }
 
   public async fire<T>(action: () => Promise<T>): Promise<T> {
+    const call = Symbol(this.name);
     if (this.state === 'OPEN') {
       if (Date.now() > this.nextAttempt) {
         this.transitionTo('HALF_OPEN');
         // This caller becomes the single probe; later concurrent callers fast-fail below.
-        this.halfOpenInFlight = true;
+        this.probe = call;
       } else {
         throw new Error(`CircuitBreaker [${this.name}] is OPEN. Fast-failing.`);
       }
     } else if (this.state === 'HALF_OPEN') {
       // A probe is already testing recovery; do not pile a thundering herd onto
       // the recovering backend. Only one request is allowed through HALF_OPEN.
-      if (this.halfOpenInFlight) {
+      if (this.probe) {
         throw new Error(
           `CircuitBreaker [${this.name}] is HALF_OPEN (probe in flight). Fast-failing.`,
         );
       }
       // The last probe ended with an ignored error, so this caller is the next one.
-      this.halfOpenInFlight = true;
+      this.probe = call;
     }
 
     try {
@@ -61,7 +62,9 @@ export class CircuitBreaker extends EventEmitter {
       return result;
     } catch (error) {
       if (this.options.isIgnored?.(error)) {
-        this.halfOpenInFlight = false;
+        // A call that started before the breaker opened can end here too, and the
+        // probe in flight is not its to release.
+        if (this.probe === call) this.probe = null;
         throw error;
       }
       this.onFailure(error as Error);
@@ -98,7 +101,7 @@ export class CircuitBreaker extends EventEmitter {
   private onSuccess(): void {
     if (this.state === 'HALF_OPEN') {
       logger.info(`CircuitBreaker [${this.name}] succeeded in HALF_OPEN state. Closing circuit.`);
-      this.halfOpenInFlight = false;
+      this.probe = null;
       this.transitionTo('CLOSED');
     }
     this.failureCount = 0;
@@ -111,9 +114,9 @@ export class CircuitBreaker extends EventEmitter {
     });
 
     if (this.state === 'HALF_OPEN' || this.failureCount >= this.options.failureThreshold) {
-      // The probe failed (or we tripped open): release the flag so the next
-      // window's probe can run after the reset timeout.
-      this.halfOpenInFlight = false;
+      // The probe failed (or we tripped open): release it so the next window's
+      // probe can run after the reset timeout.
+      this.probe = null;
       this.transitionTo('OPEN');
     }
   }

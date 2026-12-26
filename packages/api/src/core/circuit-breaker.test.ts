@@ -128,4 +128,33 @@ describe('CircuitBreaker', () => {
     assert.equal(await probe, 'ok');
     assert.equal(cb.getState(), 'CLOSED');
   });
+
+  it('keeps the probe when an older call ends with an ignored error', async () => {
+    const cb = new CircuitBreaker('t', {
+      failureThreshold: 1,
+      resetTimeoutMs: 1000,
+      isIgnored: (error) => error instanceof RangeError,
+    });
+
+    // It starts while the breaker is CLOSED and is still running when it opens.
+    let endOldCall!: (error: Error) => void;
+    const oldCall = cb.fire(() => new Promise<string>((_, reject) => (endOldCall = reject)));
+    await assert.rejects(cb.fire(fail), /boom/);
+    mock.timers.tick(1001);
+
+    let releaseProbe!: (v: string) => void;
+    const probe = cb.fire(() => new Promise<string>((resolve) => (releaseProbe = resolve)));
+    assert.equal(cb.getState(), 'HALF_OPEN');
+
+    endOldCall(new RangeError('not the provider'));
+    await assert.rejects(oldCall, /not the provider/);
+
+    const action = mock.fn(ok);
+    await assert.rejects(cb.fire(action), /probe in flight/);
+    assert.equal(action.mock.callCount(), 0, 'no second probe may run next to the first');
+
+    releaseProbe('ok');
+    assert.equal(await probe, 'ok');
+    assert.equal(cb.getState(), 'CLOSED');
+  });
 });
