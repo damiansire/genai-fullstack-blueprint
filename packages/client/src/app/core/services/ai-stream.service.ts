@@ -180,19 +180,17 @@ export class AiStreamService {
         reader.releaseLock();
       }
     } catch (err: unknown) {
-      // fetch abort rejects with a DOMException, which is not guaranteed to be
-      // `instanceof Error` in every realm (e.g. JSDOM/worker realms): detect
-      // the intentional cancellation by name, not by prototype chain.
-      if ((err as { name?: unknown } | null)?.name === 'AbortError') {
-        // Stream was intentionally cancelled — not an error
-        return;
-      }
+      // Cancelled on purpose, whatever the rejection looks like: not an error.
+      // The state may already belong to the next stream, so leave it alone.
+      if (abortSignal.aborted) return;
       const message = err instanceof Error ? err.message : 'Unknown stream error';
       // Flush whatever was decoded before the failure so partial output is shown.
       this.smooth?.flushQueue();
       this.streamError.set(message);
     } finally {
-      this.isStreaming.set(false);
+      // cancelStream() already did this for a cancelled stream. Doing it again
+      // here would mark the stream that replaced it as finished.
+      if (!abortSignal.aborted) this.isStreaming.set(false);
     }
   }
 
