@@ -24,6 +24,11 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends libgomp1 && \
     rm -rf /var/lib/apt/lists/*
 
+# On linux/x64 the onnxruntime-node install script downloads the CUDA binaries
+# from NuGet (hundreds of MB, outside the lockfile). The gateway runs the model
+# on the CPU with the binary that ships in the npm package, so skip them.
+ENV ONNXRUNTIME_NODE_INSTALL=skip
+
 # Install only production dependencies for the api workspace.
 COPY package*.json ./
 COPY packages/api/package*.json ./packages/api/
