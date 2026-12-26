@@ -95,7 +95,10 @@ describe('Doc Chat', () => {
     const chat = fixture.componentInstance;
     chat.prompt.set('How are tenants kept apart?');
     chat.onSubmit();
+    expect(page.querySelector('.empty-chat')).not.toBeNull();
     await vi.waitFor(() => expect(chat.activeError()).toBe('GEMINI_API_KEY is missing.'));
+    fixture.detectChanges();
+    expect(page.querySelector('.empty-chat')).toBeNull();
     chat.prompt.set('a new draft');
 
     page.querySelector('app-model-response')!.dispatchEvent(new Event('retry'));
