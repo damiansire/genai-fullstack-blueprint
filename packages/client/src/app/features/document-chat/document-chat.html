@@ -8,16 +8,21 @@
   <div class="rag-container">
     <header class="feature-header">
       <h1>
-        <span aria-hidden="true">{{ icons.doc }}</span> Chat with Documents (RAG)
+        <span aria-hidden="true">{{ icons.doc }}</span> Document Chat (Demo)
       </h1>
-      <p>Upload enterprise documents and chat with verified internal context.</p>
+      <p>See what a chat next to a document looks like</p>
     </header>
+
+    <p class="sample-notice" role="note">
+      <strong>Demo.</strong> The file you choose stays in your browser and nothing reads it. The
+      answers come from the model alone.
+    </p>
 
     <div class="split-view">
       <!-- Left: Document Viewer -->
       <div class="document-panel">
         <div class="panel-header">
-          <h3>Source Document</h3>
+          <h3>Document</h3>
 
           <div class="upload-controls">
             <input
@@ -30,37 +35,21 @@
 
             <label for="docUpload" class="upload-btn outline">
               <span aria-hidden="true">{{ icons.upload }}</span>
-              {{ selectedDocument() ? selectedDocument()!.name : 'Select File' }}
+              {{ selectedDocument() ? 'Change File' : 'Select File' }}
             </label>
-
-            @if (selectedDocument()) {
-              <button
-                class="upload-btn primary"
-                [disabled]="isUploading()"
-                (click)="uploadDocument()"
-              >
-                {{ isUploading() ? 'Ingesting vectors...' : 'Process (RAG)' }}
-              </button>
-            }
           </div>
         </div>
 
         <div class="document-content-area">
-          @if (!selectedDocument()) {
-            <div class="empty-doc">
-              <span class="big-icon" aria-hidden="true">{{ icons.doc }}</span>
-              <p>No document selected. Upload a file to generate semantic embeddings.</p>
-            </div>
-          } @else {
-            <div class="simulated-pdf">
-              <p>{{ documentContent() }}</p>
-
-              <div class="highlight-overlay">
-                <!-- In a real implementation, highlights match the citations from the LLM -->
-                <mark class="citation-highlight">multi-tenant asegura que los datos</mark>
-              </div>
-            </div>
-          }
+          <div class="empty-doc">
+            <span class="big-icon" aria-hidden="true">{{ icons.doc }}</span>
+            @if (selectedDocument(); as document) {
+              <p class="file-name">{{ document.name }}</p>
+              <small>This file stays in your browser. Nothing reads it.</small>
+            } @else {
+              <p>No document selected.</p>
+            }
+          </div>
         </div>
       </div>
 
@@ -70,7 +59,7 @@
           @if (!activeResponse() && !aiStream.isStreaming()) {
             <div class="empty-chat">
               <span class="big-icon" aria-hidden="true">{{ icons.spark }}</span>
-              <p>Ask a question about the document.</p>
+              <p>Ask the model a question.</p>
               <small>Example: "How does multi-tenant architecture protect data?"</small>
             </div>
           }
@@ -80,16 +69,17 @@
             [error]="activeError()"
             [response]="activeResponse()"
             [isStreaming]="aiStream.isStreaming()"
-            [streamText]="aiStream.streamText()"
-            loadingMessage="Searching semantic index..."
+            [streamText]="liveText()"
+            loadingMessage="Waiting for the answer..."
             (retry)="onSubmit()"
           >
             @if (activeResponse(); as res) {
-              <div class="markdown-body">
-                <p>{{ $any(res).candidates?.[0]?.content?.parts?.[0]?.text }}</p>
-                <div class="citations">
-                  <span class="badge">Reference: document.txt (score: 0.94)</span>
-                </div>
+              <div class="answer">
+                <p class="sample-notice" role="note">
+                  <strong>This answer does not use any document.</strong> The model only saw your
+                  question.
+                </p>
+                <p class="answer-text">{{ res.data.result.text }}</p>
               </div>
             }
           </app-model-response>
@@ -101,7 +91,7 @@
             [ngModel]="prompt()"
             (ngModelChange)="prompt.set($event)"
             aria-label="Prompt message"
-            placeholder="Ask anything about your documents..."
+            placeholder="Ask the model anything..."
             (keydown.enter)="onSubmit()"
           />
 

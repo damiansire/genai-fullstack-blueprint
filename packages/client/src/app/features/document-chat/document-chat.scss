@@ -43,6 +43,11 @@
   }
 }
 
+// In line with the text of the panels below it.
+.rag-container > .sample-notice {
+  margin: 0 1.5rem;
+}
+
 .split-view {
   display: flex;
   gap: 1.5rem;
@@ -105,20 +110,6 @@
         background: var(--surface-1);
       }
     }
-
-    &.primary {
-      background: var(--primary-color);
-      color: white;
-
-      &:hover:not([disabled]) {
-        filter: brightness(1.1);
-      }
-
-      &[disabled] {
-        opacity: 0.6;
-        cursor: not-allowed;
-      }
-    }
   }
 }
 
@@ -150,27 +141,14 @@
     font-weight: 500;
   }
 
+  .file-name {
+    overflow-wrap: anywhere;
+  }
+
   small {
     margin-top: 0.5rem;
     font-size: 0.8rem;
     opacity: 0.8;
-  }
-}
-
-.simulated-pdf {
-  font-family: 'Times New Roman', Times, serif;
-  background: white;
-  color: black;
-  padding: 2rem;
-  min-height: 100%;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-  line-height: 1.6;
-  position: relative;
-
-  .citation-highlight {
-    background-color: rgba(255, 235, 59, 0.5);
-    padding: 0.1em;
-    border-radius: 2px;
   }
 }
 
@@ -225,23 +203,17 @@
   }
 }
 
-.markdown-body {
+.answer {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
   font-size: 0.95rem;
   line-height: 1.6;
 }
 
-.citations {
-  margin-top: 1rem;
-
-  .badge {
-    display: inline-block;
-    background: var(--surface-3);
-    border: 1px solid var(--border-color);
-    padding: 0.25rem 0.5rem;
-    border-radius: 4px;
-    font-size: 0.75rem;
-    color: var(--text-2);
-  }
+.answer-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 // Side by side, the two panels and the history column need more than 920px. In

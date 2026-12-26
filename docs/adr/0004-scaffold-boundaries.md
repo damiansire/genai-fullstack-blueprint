@@ -49,6 +49,10 @@ so as long as they remain true:
    its validation and the shape of the answer are real. The page says so before
    and after a run.
 
+7. **Doc Chat does not read documents.** The chosen file never leaves the
+   browser and the model gets the question alone. `RAGIngestUseCase` is a stub
+   that fails with 501. The page says so before and after an answer.
+
 ## Consequences
 
 - Anyone extending the scaffold knows which walls are load-bearing and which
