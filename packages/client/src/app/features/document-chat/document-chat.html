@@ -71,7 +71,7 @@
             [isStreaming]="aiStream.isStreaming()"
             [streamText]="aiStream.streamText()"
             loadingMessage="Waiting for the answer..."
-            (retry)="onSubmit()"
+            (retry)="onRetry()"
           >
             @if (activeResponse(); as res) {
               <div class="answer">
