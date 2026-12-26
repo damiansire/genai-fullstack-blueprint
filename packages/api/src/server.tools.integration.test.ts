@@ -17,6 +17,7 @@ process.env['API_KEY_1'] = `${KEY}:read,write`;
 // Imported after the env is set: `config` snapshots these values at load time.
 const { Server } = await import('./server.ts');
 const { handleMcpRequest } = await import('./infrastructure/mcp/mcp-handlers.ts');
+const { registerTool } = await import('./infrastructure/database/db.ts');
 
 const HEADERS = {
   connection: 'close',
@@ -84,9 +85,39 @@ describe('Tool Registry over HTTP', () => {
     }
   });
 
+  it('answers the same 400 when no parser read the body', async () => {
+    // Express 5 leaves req.body undefined here, and reading it was a 500.
+    const { 'content-type': _json, ...headers } = HEADERS;
+    for (const init of [
+      { headers },
+      { headers: { ...headers, 'content-type': 'text/plain' }, body: 'security' },
+    ]) {
+      const res = await fetch(`${base}/api/tools/search`, { method: 'POST', ...init });
+      assert.equal(res.status, 400);
+      const { error } = (await res.json()) as { error: { message: string } };
+      assert.equal(error.message, 'Body must include a "query" string');
+    }
+  });
+
   it('names each tool once in MCP tools/list', async () => {
     const response = await handleMcpRequest({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
     const { tools } = response?.result as { tools: Array<{ name: string }> };
     assert.deepEqual(tools.map((tool) => tool.name).sort(), SEEDED);
+  });
+
+  // Last: it fills the registry past the cap.
+  it('accepts only a positive whole number as limit, and caps it at 20', async () => {
+    for (let i = 0; i < 25; i++) registerTool(`bulk_${i}`, 'filler', { type: 'object' });
+    const count = async (limit?: number) =>
+      ((await (await search({ query: '', limit })).json()) as SearchBody).count;
+
+    assert.equal(await count(3), 3);
+    assert.equal(await count(100), 20);
+    assert.equal(await count(), 5, 'the default applies when no limit is sent');
+
+    // SQLite reads a negative LIMIT as "no limit".
+    for (const limit of [-1, 0, 1.5, '3', 'all', null, true]) {
+      assert.equal((await search({ query: '', limit })).status, 400, JSON.stringify(limit));
+    }
   });
 });

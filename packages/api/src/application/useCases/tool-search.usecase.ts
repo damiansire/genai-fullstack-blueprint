@@ -49,8 +49,14 @@ export class ToolSearchUseCase extends UseCase<ToolSearchDTO, ToolResult[]> {
       throw ApiError.badRequest('Search query is required');
     }
 
-    const limit = Math.min(dto.limit ?? 5, 20); // Cap at 20 to protect context window
-    const results = searchTools(dto.query.trim(), limit);
+    // SQLite reads a negative LIMIT as "no limit", which would go around the cap.
+    const { limit = 5 } = dto;
+    if (!Number.isInteger(limit) || limit < 1) {
+      throw ApiError.badRequest('"limit" must be a positive whole number');
+    }
+
+    // Cap at 20 to protect context window
+    const results = searchTools(dto.query.trim(), Math.min(limit, 20));
 
     return results;
   }
