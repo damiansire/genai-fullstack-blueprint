@@ -251,9 +251,6 @@ export class Server extends EventEmitter {
     this.app.use('/api/user', createUserRoutes(this.tokenStore, [apiLimiter]));
     this.app.use('/api/sessions', createSessionRoutes([apiLimiter]));
 
-    // Seed Tool Registry with domain tools (Patrón 1 integration)
-    this.seedToolRegistry();
-
     // 404 handler for undefined routes
     this.app.use((req, res) => {
       res.status(404).json({
@@ -284,6 +281,11 @@ export class Server extends EventEmitter {
       logger.info('Initializing AI Gateway Server...');
 
       dbService.initialize();
+
+      // Seed Tool Registry with domain tools (Patrón 1 integration). It writes to
+      // the database, so it cannot run in the constructor: `registerTool` does
+      // nothing while the database is closed, and the registry stayed empty.
+      this.seedToolRegistry();
 
       // Load all plugins
       logger.info('Loading plugins...');

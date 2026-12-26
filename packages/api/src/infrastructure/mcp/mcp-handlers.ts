@@ -112,15 +112,18 @@ const handlers: Record<string, Handler> = {
 
     const tools = [
       metaTool,
-      ...registeredTools.map((t) => ({
-        name: t.name,
-        description: t.description,
-        inputSchema: {
-          type: 'object' as const,
-          properties: (t.schema as any)['properties'] ?? {},
-          ...((t.schema as any)['required'] ? { required: (t.schema as any)['required'] } : {}),
-        },
-      })),
+      // The registry holds `search_tools` too, and tool names must be unique.
+      ...registeredTools
+        .filter((t) => t.name !== metaTool.name)
+        .map((t) => ({
+          name: t.name,
+          description: t.description,
+          inputSchema: {
+            type: 'object' as const,
+            properties: (t.schema as any)['properties'] ?? {},
+            ...((t.schema as any)['required'] ? { required: (t.schema as any)['required'] } : {}),
+          },
+        })),
     ];
 
     const result: McpToolsListResult = { tools };

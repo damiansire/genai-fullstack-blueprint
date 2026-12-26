@@ -2,7 +2,7 @@
  * ToolExplorer — Patrón 6: Signal Forms Dinámicos (Feature page)
  *
  * Full end-to-end demonstration of the Signal Forms pattern:
- *   1. Fetches all registered tools from GET /api/tools/search?query=
+ *   1. Lists the registered tools with POST /api/tools/search (an empty query returns all)
  *   2. User selects a tool → toolName signal updates
  *   3. <app-dynamic-tool-form> reacts: fetches schema, generates Signal form
  *   4. On submit: executes the tool via POST /api/models (or /api/tools/search for search_tools)
@@ -51,7 +51,10 @@ export class ToolExplorer {
     headers: { 'Content-Type': 'application/json' },
   }));
 
-  tools = computed<ToolSummary[]>(() => this.toolListResource.value()?.tools ?? []);
+  // `value()` throws while the resource is in error, which would abort the render.
+  tools = computed<ToolSummary[]>(() =>
+    this.toolListResource.hasValue() ? this.toolListResource.value().tools : [],
+  );
 
   // Group tools by category for the sidebar
   groupedTools = computed<Map<string, ToolSummary[]>>(() => {
@@ -122,6 +125,7 @@ export class ToolExplorer {
 
   readonly hasResults = computed(() => this.tools().length > 0);
   readonly isToolListLoading = computed(() => this.toolListResource.isLoading());
+  readonly toolListError = computed(() => this.toolListResource.error()?.message ?? null);
 
   readonly shouldShowResult = computed(
     () => this.executionResult() !== null || this.executionError() !== null || this.isExecuting(),
