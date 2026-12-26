@@ -21,12 +21,12 @@
 
   <!--
     Patrón 4: Streaming live view.
-    Rendered as soon as the first chunk arrives (streamText().length > 0),
-    even while isStreaming() is still true.
+    Rendered only while the stream is open: the finished response below shows
+    the same text, so leaving this up would show it twice under a "Live" badge.
     The blinking cursor is a pure CSS ::after pseudo-element — zero JS animation loop.
     aria-live="polite" announces updates to screen readers without interrupting.
   -->
-  @if (isStreaming() || (streamText() && !response()?.metadata)) {
+  @if (isStreaming()) {
     <div
       class="streaming-state"
       role="status"
@@ -45,7 +45,7 @@
         attach the blinking cursor ::after pseudo-element automatically.
         No JS involved — CSS @keyframes caret-blink handles the animation natively.
       -->
-      <p class="streaming-text" [attr.data-streaming]="isStreaming() || null">{{ streamText() }}</p>
+      <p class="streaming-text" data-streaming="true">{{ streamText() }}</p>
     </div>
   }
 

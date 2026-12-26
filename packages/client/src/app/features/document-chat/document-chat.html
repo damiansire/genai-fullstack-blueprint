@@ -69,7 +69,7 @@
             [error]="activeError()"
             [response]="activeResponse()"
             [isStreaming]="aiStream.isStreaming()"
-            [streamText]="liveText()"
+            [streamText]="aiStream.streamText()"
             loadingMessage="Waiting for the answer..."
             (retry)="onSubmit()"
           >

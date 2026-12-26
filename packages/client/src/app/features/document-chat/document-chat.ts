@@ -61,11 +61,6 @@ export class DocumentChat {
 
   // Response computed from stream
   readonly activeResponse = computed(() => this.aiStream.streamAsResponse() ?? null);
-  // Empty once the stream ends: the live view would stay on screen with its
-  // "Live" badge, on top of the finished answer that shows the same text.
-  readonly liveText = computed(() =>
-    this.aiStream.isStreaming() ? this.aiStream.streamText() : '',
-  );
   readonly isLoading = computed(() => this.aiStream.isStreaming());
   readonly activeError = computed(() => this.aiStream.streamError());
 }
