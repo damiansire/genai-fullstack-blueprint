@@ -148,35 +148,33 @@
       ) {
         <app-model-response
           [loading]="imageGenResource.isLoading()"
-          [error]="fileError() || imageGenResource.error()?.message || null"
-          [response]="imageGenResource.value() ?? null"
+          [error]="errorMessage()"
+          [response]="response()"
           loadingMessage="🎨 Generating your masterpiece with Gemini..."
+          (retry)="imageGenResource.reload()"
         >
-          @if (imageGenResource.value()?.data?.result) {
+          @if (response()?.data?.result; as result) {
             <div class="image-gen-response">
               <h3>
                 <span aria-hidden="true">{{ icons.sparkles }}</span> Generated Image
               </h3>
 
-              @if (imageGenResource.value()?.data?.result?.text) {
+              @if (result.text) {
                 <div class="description-box">
                   <h4>
                     <span aria-hidden="true">{{ icons.text }}</span> Description
                   </h4>
-                  <p>{{ imageGenResource.value()?.data?.result?.text }}</p>
+                  <p>{{ result.text }}</p>
                 </div>
               }
 
-              @if (
-                imageGenResource.value()?.data?.result?.images &&
-                imageGenResource.value()!.data.result.images.length > 0
-              ) {
+              @if (result.images?.length) {
                 <div class="images-container">
                   <h4>
                     <span aria-hidden="true">{{ icons.image }}</span> Generated Images
                   </h4>
                   <div class="images-grid">
-                    @for (image of imageGenResource.value()!.data.result.images; track $index) {
+                    @for (image of result.images; track $index) {
                       <div class="image-card">
                         <img
                           [src]="'data:' + image.mimeType + ';base64,' + image.data"
