@@ -1,4 +1,11 @@
-import { Component, signal, computed, inject, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  signal,
+  computed,
+  inject,
+  ChangeDetectionStrategy,
+  OnDestroy,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { API_CONFIG } from '../../core/tokens/api-config';
@@ -13,7 +20,7 @@ import { ChatSidebar } from '../../shared/components/chat-sidebar/chat-sidebar';
   styleUrl: './document-chat.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class DocumentChat {
+export class DocumentChat implements OnDestroy {
   private readonly apiConfig = inject(API_CONFIG);
   readonly aiStream = inject(AiStreamService);
 
@@ -74,4 +81,10 @@ export class DocumentChat {
   readonly activeResponse = computed(() => this.aiStream.streamAsResponse() ?? null);
   readonly isLoading = computed(() => this.aiStream.isStreaming());
   readonly activeError = computed(() => this.aiStream.streamError());
+
+  ngOnDestroy(): void {
+    // The stream state is shared by every page: cancel what is still open, and
+    // clear the rest so this answer or error does not show up on the next page.
+    this.aiStream.resetStream();
+  }
 }
