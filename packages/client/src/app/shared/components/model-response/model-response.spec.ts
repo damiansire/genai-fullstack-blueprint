@@ -5,8 +5,8 @@ import { SIGNAL, signalSetFn } from '@angular/core/primitives/signals';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ModelResponse } from './model-response';
 
-/** Renders the real template: every page that streams an answer goes through it. */
-describe('ModelResponse with a streamed answer', () => {
+/** Renders the real template: every page that shows an answer goes through it. */
+describe('ModelResponse', () => {
   let fixture: ComponentFixture<ModelResponse>;
   let view: HTMLElement;
 
@@ -31,6 +31,24 @@ describe('ModelResponse with a streamed answer', () => {
     signalSetFn(inputs.isStreaming[SIGNAL], isStreaming);
     fixture.detectChanges();
   }
+
+  it('draws nothing until there is something to show', () => {
+    fixture.detectChanges();
+    expect(view.childElementCount).toBe(0);
+
+    signalSetFn(fixture.componentInstance.loading[SIGNAL], true);
+    fixture.detectChanges();
+    expect(view.querySelector('.loading-state')).not.toBeNull();
+
+    signalSetFn(fixture.componentInstance.loading[SIGNAL], false);
+    signalSetFn(fixture.componentInstance.error[SIGNAL], 'GEMINI_API_KEY is missing.');
+    fixture.detectChanges();
+    expect(view.querySelector('.error-state')?.textContent).toContain('GEMINI_API_KEY is missing.');
+
+    signalSetFn(fixture.componentInstance.error[SIGNAL], null);
+    fixture.detectChanges();
+    expect(view.childElementCount).toBe(0);
+  });
 
   it('shows the live view alone while the stream is open', () => {
     show(true);

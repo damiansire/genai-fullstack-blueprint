@@ -54,6 +54,11 @@ export class ModelResponse {
     return 'esperando';
   });
 
+  /** Before there is anything to show, the panel would be an empty white box. */
+  hasContent = computed(
+    () => this.loading() || this.isStreaming() || !!this.error() || !!this.response(),
+  );
+
   icons = {
     error: '❌',
     retry: '🔄',
