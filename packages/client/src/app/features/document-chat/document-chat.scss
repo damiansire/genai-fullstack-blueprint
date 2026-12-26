@@ -170,6 +170,7 @@
 
   input {
     flex: 1;
+    min-width: 0;
     background: var(--surface-1);
     border: 1px solid var(--border-color);
     border-radius: 8px;
@@ -243,10 +244,6 @@
   .chat-panel {
     height: 70vh;
     min-height: 18rem;
-  }
-
-  .chat-input-area input {
-    min-width: 0;
   }
 }
 
