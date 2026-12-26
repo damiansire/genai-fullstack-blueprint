@@ -31,7 +31,7 @@ import { ChatSidebar } from '../../shared/components/chat-sidebar/chat-sidebar';
  *   - `onSubmit()` calls `aiStream.startStream()` — ONE line of business logic
  *   - `httpResource` handles the non-streaming (exact-match cache) path
  *   - Template is fully reactive: @defer, @if, all driven by Signals
- *   - OnDestroy cancels any active stream (AbortController) automatically
+ *   - OnDestroy cancels any active stream (AbortController) and clears its state
  */
 @Component({
   selector: 'app-text-model',
@@ -159,8 +159,8 @@ export class TextModel implements OnDestroy {
   // ─── Lifecycle ─────────────────────────────────────────────────────────────
 
   ngOnDestroy(): void {
-    // Cancel any in-flight stream when the component is destroyed
-    // (e.g. route navigation away from the page)
-    this.aiStream.cancelStream();
+    // The stream state is shared by every page: cancel what is still open, and
+    // clear the rest so this answer or error does not show up on the next page.
+    this.aiStream.resetStream();
   }
 }
