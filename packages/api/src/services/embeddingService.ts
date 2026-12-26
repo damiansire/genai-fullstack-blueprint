@@ -1,4 +1,4 @@
-import { pipeline } from '@xenova/transformers';
+import { pipeline } from '@huggingface/transformers';
 import { logger } from '../core/logger.js';
 
 // Disable fetching models from huggingface locally if preferred, but usually we let it cache.
@@ -24,7 +24,7 @@ export class EmbeddingService {
       logger.info('Initializing local embedding model (Xenova/gte-base)...');
       // Load the feature extraction pipeline using Xenova/gte-base
       this.extractor = await pipeline('feature-extraction', 'Xenova/gte-base', {
-        quantized: true, // Use quantized version for faster inference and lower memory
+        dtype: 'q8', // Use the 8-bit quantized weights for faster inference and lower memory
       });
       logger.info('Local embedding model initialized successfully.');
     } catch (error) {

@@ -25,6 +25,9 @@ jobs:
           cache: npm
 
       - name: Install dependencies
+        # Same reason as in .docker/Dockerfile.server: no CUDA binaries from NuGet.
+        env:
+          ONNXRUNTIME_NODE_INSTALL: skip
         run: npm ci
 
       # typecheck + lint + format:check + test for both workspaces (api, client).
