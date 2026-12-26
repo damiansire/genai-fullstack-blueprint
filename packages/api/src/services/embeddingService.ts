@@ -8,6 +8,8 @@ import { logger } from '../core/logger.js';
 export class EmbeddingService {
   private static instance: EmbeddingService;
   private extractor: any = null;
+  /** The load in progress, shared by the requests that arrive before it ends. */
+  private loading: Promise<void> | null = null;
 
   private constructor() {}
 
@@ -20,6 +22,14 @@ export class EmbeddingService {
 
   public async initialize(): Promise<void> {
     if (this.extractor) return;
+    // Cleared once settled, so a failed load is not kept and the next request retries.
+    this.loading ??= this.loadModel().finally(() => {
+      this.loading = null;
+    });
+    await this.loading;
+  }
+
+  private async loadModel(): Promise<void> {
     try {
       logger.info('Initializing local embedding model (Xenova/gte-base)...');
       // Load the feature extraction pipeline using Xenova/gte-base
