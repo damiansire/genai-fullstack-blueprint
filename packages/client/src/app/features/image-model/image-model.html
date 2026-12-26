@@ -32,11 +32,11 @@
         <app-model-response
           [loading]="imageModelResource.isLoading()"
           [error]="fileError() || imageModelResource.error()?.message || null"
-          [response]="imageModelResource.value() ?? null"
+          [response]="response()"
           loadingMessage="Processing image and extracting text..."
           (retry)="imageModelResource.reload()"
         >
-          <app-image-model-response [response]="imageModelResource.value() ?? null" />
+          <app-image-model-response [response]="response()" />
         </app-model-response>
       } @placeholder (minimum 400ms) {
         <div class="native-skeletal-proxy" aria-hidden="true">

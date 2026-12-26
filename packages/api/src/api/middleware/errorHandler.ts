@@ -6,6 +6,22 @@ import { logger } from '../../core/logger.js';
 import { config } from '../../core/config.js';
 
 /**
+ * True for a 4xx whose message was written for the caller. `expose` is how
+ * http-errors (used by body-parser) marks them. A 4xx `status` alone is not
+ * enough: a provider error carries one too, and its text must not reach the client.
+ */
+function isExposedClientError(err: Error): err is Error & { status: number; expose: true } {
+  return (
+    'expose' in err &&
+    err.expose === true &&
+    'status' in err &&
+    typeof err.status === 'number' &&
+    err.status >= 400 &&
+    err.status < 500
+  );
+}
+
+/**
  * Global error handler middleware for Express
  * Handles both ApiError instances and generic errors
  * @param err - Error object
@@ -104,6 +120,22 @@ export function errorHandler(
     };
 
     res.status(400).json(errorResponse);
+    return;
+  }
+
+  // Handle client errors raised by the body parsers (413 too large, 415 charset...)
+  if (isExposedClientError(err)) {
+    res.status(err.status).json({
+      error: {
+        traceId,
+        name: err.name,
+        message: err.message,
+        statusCode: err.status,
+        timestamp: new Date().toISOString(),
+        path: req.path,
+        method: req.method,
+      },
+    });
     return;
   }
 
