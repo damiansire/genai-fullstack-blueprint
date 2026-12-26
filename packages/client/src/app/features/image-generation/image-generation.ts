@@ -7,6 +7,14 @@ import { API_CONFIG } from '../../core/tokens/api-config';
 import { ModelResponse } from '../../shared/components/model-response/model-response';
 import { FileUpload } from '../../shared/components/file-upload/file-upload';
 
+/** How the `rbac` middleware words its refusal; its test pins this text. */
+const NEEDS_PREMIUM = "requires 'premium' tier";
+
+const PREMIUM_HELP =
+  'The gateway key of this page needs the premium permission to generate images. ' +
+  'Add it to that key in the .env file of the server, for example ' +
+  'API_KEY_1=<your key>:read,write,premium, and restart the API.';
+
 @Component({
   selector: 'app-image-generation',
   imports: [FormField, ModelResponse, FileUpload],
@@ -70,7 +78,8 @@ export class ImageGeneration {
     if (this.fileError()) return this.fileError();
     // A reload keeps the last error until it ends, next to the loading message.
     if (this.imageGenResource.isLoading()) return null;
-    return gatewayErrorMessage(this.imageGenResource.error());
+    const message = gatewayErrorMessage(this.imageGenResource.error());
+    return message?.includes(NEEDS_PREMIUM) ? PREMIUM_HELP : message;
   });
 
   imageGenModel = signal({

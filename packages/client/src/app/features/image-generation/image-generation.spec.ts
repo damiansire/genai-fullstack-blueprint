@@ -81,6 +81,32 @@ describe('ImageGeneration page', () => {
     expect(panel().response).toBeNull();
   });
 
+  it('says which permission the gateway key needs, and where to add it', async () => {
+    generate().flush(
+      {
+        success: false,
+        error: 'Forbidden',
+        message:
+          "Access to model 'gemini-image-gen' requires 'premium' tier. Your current tier is 'free'.",
+      },
+      { status: 403, statusText: 'Forbidden' },
+    );
+    await settle();
+
+    expect(panel().error).toMatch(/needs the premium permission.*\.env file.*:read,write,premium/);
+  });
+
+  it('keeps the message of a 403 that has another reason', async () => {
+    const reason = 'Request blocked by AI Safety Firewall (Policy Violation)';
+    generate().flush(
+      { error: 'Forbidden', message: reason, code: 'ERR_AI_SAFETY_VIOLATION' },
+      { status: 403, statusText: 'Forbidden' },
+    );
+    await settle();
+
+    expect(panel().error).toBe(reason);
+  });
+
   it('sends the same request again on retry, and shows the image that comes back', async () => {
     const first = generate();
     first.flush(null, { status: 500, statusText: 'Internal Server Error' });

@@ -16,10 +16,11 @@ The following are explicitly out of scope or partial, and the README must say
 so as long as they remain true:
 
 1. **Multi-tenancy is a design, not an implementation.** Authentication is by
-   static API key (`apiKeyAuth.ts`); there is no JWT verification, no
-   per-tenant data segregation, and the `rbac` middleware resolves every
-   request to the most restrictive tier because no identity source populates
-   it. No GDPR/HIPAA claim can be made on top of this as-is.
+   static API key (`apiKeyAuth.ts`); there is no JWT verification and no
+   per-tenant data segregation. The `rbac` middleware takes the tier from the
+   permissions of the key (`premium`, or `free` without it), so it tells keys
+   apart, not users or tenants. No GDPR/HIPAA claim can be made on top of this
+   as-is.
 
 2. **Semantic caching is optional and off by default.** The exact-match
    (SHA-256) cache always works; the paraphrase-tolerant path requires the
