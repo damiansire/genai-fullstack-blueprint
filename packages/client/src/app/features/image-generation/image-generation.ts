@@ -1,7 +1,8 @@
-import { Component, signal, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, signal, inject, computed, ChangeDetectionStrategy } from '@angular/core';
 import { form, FormField, submit, required, minLength, maxLength } from '@angular/forms/signals';
 import { httpResource } from '@angular/common/http';
 import { ModelInvocationResponse } from '../../core/services/api';
+import { gatewayErrorMessage } from '../../core/services/gateway-error';
 import { API_CONFIG } from '../../core/tokens/api-config';
 import { ModelResponse } from '../../shared/components/model-response/model-response';
 import { FileUpload } from '../../shared/components/file-upload/file-upload';
@@ -57,6 +58,19 @@ export class ImageGeneration {
         'Content-Type': 'application/json',
       },
     };
+  });
+
+  // `value()` throws while the resource is in error. Read straight from the
+  // template, that aborted the render and left the page on "Generating...".
+  response = computed(() =>
+    this.imageGenResource.hasValue() ? this.imageGenResource.value() : null,
+  );
+
+  errorMessage = computed(() => {
+    if (this.fileError()) return this.fileError();
+    // A reload keeps the last error until it ends, next to the loading message.
+    if (this.imageGenResource.isLoading()) return null;
+    return gatewayErrorMessage(this.imageGenResource.error());
   });
 
   imageGenModel = signal({
