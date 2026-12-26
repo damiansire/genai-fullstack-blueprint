@@ -21,17 +21,11 @@ export class DocumentChat {
 
   // UI State
   activeSessionId = signal<string | null>(null);
+  /** Only its name is shown: the file is never read or sent. */
   selectedDocument = signal<File | null>(null);
-  isUploading = signal(false);
 
   // Chat State
   prompt = signal('');
-
-  // Example document viewer text
-  documentContent = signal<string>(
-    'En un ecosistema B2B, la arquitectura multi-tenant asegura que los datos de la Empresa A jamás sean visibles para la Empresa B. ' +
-      'El RAG (Retrieval-Augmented Generation) es clave para reducir alucinaciones, inyectando contexto verificado extraído de manuales internos.',
-  );
 
   loadSession(id: string): void {
     this.activeSessionId.set(id);
@@ -52,26 +46,12 @@ export class DocumentChat {
     }
   }
 
-  async uploadDocument(): Promise<void> {
-    const doc = this.selectedDocument();
-    if (!doc) return;
-
-    this.isUploading.set(true);
-    try {
-      // Fake upload delay
-      await new Promise((r) => setTimeout(r, 1000));
-      // In a real app we would POST to /api/domain/rag/ingest here.
-    } finally {
-      this.isUploading.set(false);
-    }
-  }
-
   onSubmit(): void {
     if (!this.prompt().trim()) return;
 
-    // Simulate sending a RAG augmented prompt
     this.aiStream.startStream('google-text-bison', {
-      prompt: `Usando el documento subido como contexto:\n\n${this.prompt()}`,
+      // The question as it is: a mention of a document would make the model invent one.
+      prompt: this.prompt(),
       maxTokens: 512,
       stream: true,
     });
@@ -81,6 +61,11 @@ export class DocumentChat {
 
   // Response computed from stream
   readonly activeResponse = computed(() => this.aiStream.streamAsResponse() ?? null);
+  // Empty once the stream ends: the live view would stay on screen with its
+  // "Live" badge, on top of the finished answer that shows the same text.
+  readonly liveText = computed(() =>
+    this.aiStream.isStreaming() ? this.aiStream.streamText() : '',
+  );
   readonly isLoading = computed(() => this.aiStream.isStreaming());
   readonly activeError = computed(() => this.aiStream.streamError());
 }
