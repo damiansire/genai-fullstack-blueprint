@@ -36,7 +36,8 @@ export function createToolRoutes(postAuthChain: RequestHandler[] = []): Router {
   // An empty query lists the registry (the Tool Explorer opens with one).
   router.post('/search', async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const { query, limit } = req.body as { query?: string; limit?: number };
+      // Express 5 leaves `req.body` undefined when no parser matches the Content-Type.
+      const { query, limit } = (req.body ?? {}) as { query?: string; limit?: number };
 
       if (typeof query !== 'string') {
         throw ApiError.badRequest('Body must include a "query" string');
