@@ -42,6 +42,6 @@
     "node": ">=24.0.0"
   },
   "devDependencies": {
-    "concurrently": "^8.2.2"
+    "concurrently": "^10.1.0"
   }
 }
