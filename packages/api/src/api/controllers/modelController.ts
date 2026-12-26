@@ -3,6 +3,7 @@ import { performance } from 'node:perf_hooks';
 import { ModelFactory } from '../../infrastructure/ai/factory.js';
 import { ProcessContext, ModelMetadata } from '../../domain/ai/strategy.interface.js';
 import { ApiResponse } from '../../core/types.js';
+import { ApiError } from '../../core/ApiError.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
 import { logger } from '../../core/logger.js';
 
@@ -331,8 +332,10 @@ export function createStreamController(modelFactory: ModelFactory) {
       await drainStream();
     } catch (error) {
       logger.error(`Stream Controller: Use Case '${modelId}' failed`, {}, error);
+      // Same rule as the global error handler: only an ApiError was written for the caller.
+      const message = error instanceof ApiError ? error.message : 'Stream failed';
       res.write(`event: error\n`);
-      res.write(`data: ${JSON.stringify({ message: 'Stream failed' })}\n\n`);
+      res.write(`data: ${JSON.stringify({ message })}\n\n`);
       res.end();
     }
   });

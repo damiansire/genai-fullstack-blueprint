@@ -146,6 +146,9 @@ export class InvokeModelUseCase extends UseCase<InvokeModelDTO, any> {
           failureThreshold: 3,
           resetTimeoutMs: 30000,
           requestTimeoutMs: 15000,
+          // An ApiError is the plugin's own answer (missing key, blocked prompt), not
+          // a provider that is down. Counting it would replace it with a fallback.
+          isIgnored: (error) => error instanceof ApiError,
         }),
       );
     }

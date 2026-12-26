@@ -184,6 +184,7 @@ export interface CodeGenerationDTO {
 export class CodeGenerationUseCase extends UseCase<CodeGenerationDTO, CodeGenerationResult> {
   private readonly QUALITY_THRESHOLD = 65; // minimum score before refinement
   private readonly MAX_ROUNDS = 3;
+  private readonly MAX_OUTPUT_TOKENS = 1024; // the plugin's limit; its default of 256 cuts the code
 
   protected async executeImpl(request: CodeGenerationDTO): Promise<CodeGenerationResult> {
     const { spec, language = 'typescript' } = request;
@@ -196,13 +197,13 @@ export class CodeGenerationUseCase extends UseCase<CodeGenerationDTO, CodeGenera
       specLength: spec.length,
     });
 
-    const model = modelFactory.create('google-text-bison');
+    const model = modelFactory.create('gemini-text-gen');
     const systemPrompt = `You are an expert ${language} developer. Output ONLY valid, production-ready ${language} code based on the user's specification. Do not use markdown backticks around the code. Do not provide explanations.`;
 
     const initialResponse = await model.process(
       {
         prompt: `${systemPrompt}\n\nSpecification: ${spec}`,
-        temperature: 0.2,
+        maxTokens: this.MAX_OUTPUT_TOKENS,
       },
       {},
     );
@@ -235,7 +236,7 @@ ${code}`;
       const refinementResponse = await model.process(
         {
           prompt: refinementPrompt,
-          temperature: 0.1,
+          maxTokens: this.MAX_OUTPUT_TOKENS,
         },
         {},
       );

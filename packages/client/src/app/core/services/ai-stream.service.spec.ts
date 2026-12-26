@@ -54,7 +54,7 @@ describe('AiStreamService', () => {
       );
       const service = configureService({ apiKey: 'k' });
 
-      await service.startStream('google-text-bison', { prompt: 'hi' });
+      await service.startStream('gemini-text-gen', { prompt: 'hi' });
 
       expect(service.streamText()).toBe('Hello world');
       expect(service.chunkCount()).toBe(2);
@@ -71,7 +71,7 @@ describe('AiStreamService', () => {
       );
       const service = configureService();
 
-      await service.startStream('google-text-bison', {});
+      await service.startStream('gemini-text-gen', {});
 
       expect(service.streamText()).toBe('partes');
       expect(service.chunkCount()).toBe(1);

@@ -8,6 +8,8 @@ export interface CircuitBreakerOptions {
   failureThreshold: number; // Number of failures before opening
   resetTimeoutMs: number; // Time to wait before entering HALF_OPEN
   requestTimeoutMs?: number; // Timeout for the action itself
+  /** Errors that say nothing about the provider's health: they reach the caller and do not count. */
+  isIgnored?: (error: unknown) => boolean;
 }
 
 /**
@@ -41,12 +43,16 @@ export class CircuitBreaker extends EventEmitter {
       } else {
         throw new Error(`CircuitBreaker [${this.name}] is OPEN. Fast-failing.`);
       }
-    } else if (this.state === 'HALF_OPEN' && this.halfOpenInFlight) {
+    } else if (this.state === 'HALF_OPEN') {
       // A probe is already testing recovery; do not pile a thundering herd onto
       // the recovering backend. Only one request is allowed through HALF_OPEN.
-      throw new Error(
-        `CircuitBreaker [${this.name}] is HALF_OPEN (probe in flight). Fast-failing.`,
-      );
+      if (this.halfOpenInFlight) {
+        throw new Error(
+          `CircuitBreaker [${this.name}] is HALF_OPEN (probe in flight). Fast-failing.`,
+        );
+      }
+      // The last probe ended with an ignored error, so this caller is the next one.
+      this.halfOpenInFlight = true;
     }
 
     try {
@@ -54,6 +60,10 @@ export class CircuitBreaker extends EventEmitter {
       this.onSuccess();
       return result;
     } catch (error) {
+      if (this.options.isIgnored?.(error)) {
+        this.halfOpenInFlight = false;
+        throw error;
+      }
       this.onFailure(error as Error);
       throw error;
     }
