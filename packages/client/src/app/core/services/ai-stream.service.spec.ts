@@ -181,6 +181,53 @@ describe('AiStreamService', () => {
       expect(service.streamError()).toBeNull();
     });
 
+    describe('when a second stream replaces one that is still open', () => {
+      // Each one is how the first request can end after it was replaced.
+      const lateEndings: Record<string, () => Promise<Response>> = {
+        'is aborted': () => Promise.reject(new DOMException('Aborted.', 'AbortError')),
+        'fails with another error': () => Promise.reject(new TypeError('network error')),
+        'gets an HTTP error': async () => new Response(null, { status: 500 }),
+        'gets its answer': async () =>
+          sseResponse(['data: {"text":"old"}\n\n', 'data: [DONE]\n\n']),
+        'gets an error frame': async () =>
+          sseResponse(['event: error\ndata: {"message":"old"}\n\n']),
+      };
+
+      it.each(Object.keys(lateEndings))(
+        'keeps the second one live if the first %s',
+        async (how) => {
+          let replaced!: () => void;
+          const untilReplaced = new Promise<void>((resolve) => (replaced = resolve));
+          let server!: ReadableStreamDefaultController<Uint8Array>;
+          const secondBody = new ReadableStream<Uint8Array>({
+            start: (controller) => void (server = controller),
+          });
+          fetchMock
+            .mockReturnValueOnce(untilReplaced.then(lateEndings[how]!))
+            .mockResolvedValueOnce(new Response(secondBody));
+          const send = (record: string) => server.enqueue(new TextEncoder().encode(record));
+          const service = configureService();
+
+          const first = service.startStream('m', { prompt: 'first' });
+          const second = service.startStream('m', { prompt: 'second' });
+          replaced();
+          await first;
+
+          expect(service.isStreaming()).toBe(true);
+          expect(service.streamError()).toBeNull();
+          expect(service.streamText()).toBe('');
+
+          send('data: {"text":"new"}\n\n');
+          send('data: [DONE]\n\n');
+          await second;
+
+          expect(service.isStreaming()).toBe(false);
+          expect(service.streamError()).toBeNull();
+          expect(service.streamText()).toBe('new');
+        },
+      );
+    });
+
     it('resetStream clears all signal state', async () => {
       fetchMock.mockResolvedValue(sseResponse(['data: {"text":"x"}\n\n', 'data: [DONE]\n\n']));
       const service = configureService();
