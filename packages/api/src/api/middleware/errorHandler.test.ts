@@ -79,6 +79,38 @@ describe('errorHandler — status mapping', () => {
     assert.equal(jsonBodies[0]?.error['name'], 'MulterError');
   });
 
+  it('keeps the status and message of a body-parser error marked as exposed', () => {
+    const { req, res, next, statusCalls, jsonBodies } = makeCtx();
+    const err = Object.assign(new Error('request entity too large'), {
+      name: 'PayloadTooLargeError',
+      status: 413,
+      expose: true,
+    });
+
+    errorHandler(err, req, res, next);
+
+    assert.deepEqual(statusCalls, [413]);
+    assert.equal(jsonBodies[0]?.error['statusCode'], 413);
+    assert.equal(jsonBodies[0]?.error['message'], 'request entity too large');
+  });
+
+  it('answers a generic 500 to a 4xx error that is not marked as exposed', () => {
+    // What a provider client throws: it carries a status, and its text is internal.
+    for (const marker of [{}, { expose: false }, { expose: 'true' }]) {
+      const { req, res, next, statusCalls, jsonBodies } = makeCtx();
+      const err = Object.assign(new Error('Incorrect API key: sk-live-1234'), {
+        status: 401,
+        ...marker,
+      });
+
+      errorHandler(err, req, res, next);
+
+      assert.deepEqual(statusCalls, [500]);
+      assert.equal(jsonBodies[0]?.error['message'], 'Internal Server Error');
+      assert.ok(!JSON.stringify(jsonBodies[0]).includes('sk-live-1234'));
+    }
+  });
+
   it('maps an unknown error to a 500 that reveals nothing', () => {
     const { req, res, next, statusCalls, jsonBodies } = makeCtx();
 

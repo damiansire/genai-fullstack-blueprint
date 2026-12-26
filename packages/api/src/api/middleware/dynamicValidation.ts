@@ -24,17 +24,17 @@ interface ValidationResult {
 }
 
 /**
- * Create a dynamic validation middleware factory
- * @param schemaRegistry - Instance of SchemaRegistry to get schemas from
- * @returns Express middleware function
+ * Build an AJV instance with the formats and keywords the model schemas use
+ * @param options - Whether text values are converted to the type the schema declares
+ * @returns Configured AJV instance
  */
-export function createDynamicValidationMiddleware(schemaRegistry: SchemaRegistry) {
-  // Initialize AJV with formats support
+function createAjv({ coerceTypes }: { coerceTypes: boolean }): Ajv {
   const ajv = new Ajv({
     allErrors: true,
     verbose: true,
     strict: false,
     removeAdditional: false,
+    coerceTypes,
   });
 
   // Add common JSON Schema formats (email, date, uri, etc.)
@@ -50,6 +50,21 @@ export function createDynamicValidationMiddleware(schemaRegistry: SchemaRegistry
       return true;
     },
   });
+
+  return ajv;
+}
+
+/**
+ * Create a dynamic validation middleware factory
+ * @param schemaRegistry - Instance of SchemaRegistry to get schemas from
+ * @returns Express middleware function
+ */
+export function createDynamicValidationMiddleware(schemaRegistry: SchemaRegistry) {
+  // A multipart form only carries text, so its numbers and booleans arrive as
+  // strings ('10', 'true') and are converted to the type the schema declares.
+  // JSON has real types, so a string where a number belongs is still an error.
+  const jsonAjv = createAjv({ coerceTypes: false });
+  const multipartAjv = createAjv({ coerceTypes: true });
 
   return (req: Request, res: Response, next: NextFunction): void => {
     try {
@@ -69,6 +84,8 @@ export function createDynamicValidationMiddleware(schemaRegistry: SchemaRegistry
       }
 
       // Validate request body against schema
+      // (multer sets `req.files` to an array only when it parsed a multipart body)
+      const ajv = Array.isArray(req.files) ? multipartAjv : jsonAjv;
       const validationResult = validateRequestBody(req.body, configSchema, ajv);
 
       if (!validationResult.isValid) {

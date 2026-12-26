@@ -1,4 +1,4 @@
-import { Component, signal, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, signal, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 import { form, submit, required, pattern, min, max } from '@angular/forms/signals';
 import { httpResource } from '@angular/common/http';
 import { ModelInvocationResponse } from '../../core/services/api';
@@ -58,6 +58,12 @@ export class ImageModel {
       headers: {},
     };
   });
+
+  // `value()` throws while the resource is in error. Read straight from the
+  // template, that aborted the render and left the page on "Processing...".
+  response = computed(() =>
+    this.imageModelResource.hasValue() ? this.imageModelResource.value() : null,
+  );
 
   imageModel = signal({
     language: 'en',

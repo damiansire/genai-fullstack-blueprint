@@ -84,6 +84,46 @@ describe('createDynamicValidationMiddleware', () => {
     assert.ok(payload.error.details.length > 0, 'the caller is told which field failed');
   });
 
+  it('converts the text fields of a multipart form to the types the schema declares', () => {
+    const middleware = createDynamicValidationMiddleware(makeRegistry());
+    const { req, res, next, statusCalls } = makeCtx('known-model', {
+      prompt: '42',
+      temperature: '0.5',
+    });
+    req.files = []; // what multer leaves on a parsed multipart request
+
+    middleware(req, res, next);
+
+    assert.deepEqual(statusCalls, []);
+    assert.deepEqual(req.body, { prompt: '42', temperature: 0.5 });
+  });
+
+  it('still applies the limits, and rejects text that is not a number, in a multipart form', () => {
+    for (const temperature of ['3', 'hot', '']) {
+      const middleware = createDynamicValidationMiddleware(makeRegistry());
+      const { req, res, next, statusCalls } = makeCtx('known-model', { prompt: 'hi', temperature });
+      req.files = [];
+
+      middleware(req, res, next);
+
+      assert.deepEqual(statusCalls, [400], `temperature '${temperature}' must be rejected`);
+      assert.equal(next.mock.callCount(), 0);
+    }
+  });
+
+  it('does not convert text in a JSON body, which has real types', () => {
+    const middleware = createDynamicValidationMiddleware(makeRegistry());
+    const { req, res, next, statusCalls } = makeCtx('known-model', {
+      prompt: 'hi',
+      temperature: '0.5',
+    });
+
+    middleware(req, res, next);
+
+    assert.deepEqual(statusCalls, [400]);
+    assert.equal(next.mock.callCount(), 0);
+  });
+
   it('reports a missing required field by name', () => {
     const middleware = createDynamicValidationMiddleware(makeRegistry());
     const { req, res, next, jsonBodies } = makeCtx('known-model', { temperature: 1 });

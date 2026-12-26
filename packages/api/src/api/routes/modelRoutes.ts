@@ -2,6 +2,8 @@ import { Router, RequestHandler } from 'express';
 import multer from 'multer';
 import { ModelFactory } from '../../infrastructure/ai/factory.js';
 import { SchemaRegistry } from '../../infrastructure/ai/registry.js';
+import { ApiError } from '../../core/ApiError.js';
+import { logger } from '../../core/logger.js';
 import { apiKeyAuth } from '../middleware/apiKeyAuth.js';
 import { rbacModelMiddleware } from '../middleware/rbac.js';
 import { createDynamicValidationMiddleware } from '../middleware/dynamicValidation.js';
@@ -65,6 +67,18 @@ export function createModelRoutes(
         return (_req: any, _res: any, next: any) => next();
       }
 
+      // A model that declares its file types is held to them here, so a type its
+      // plugin cannot read is a 400 and never counts as a provider failure.
+      const allowedTypes: string[] = schema['x-multipart-media']?.allowedTypes ?? [
+        'image/jpeg',
+        'image/png',
+        'image/gif',
+        'image/webp',
+        'text/plain',
+        'application/pdf',
+        'application/json',
+      ];
+
       // Configure multer for file uploads
       const storage = multer.memoryStorage();
 
@@ -75,21 +89,10 @@ export function createModelRoutes(
           files: 5, // Maximum 5 files
         },
         fileFilter: (_req, file, cb) => {
-          // Basic file type validation
-          const allowedTypes = [
-            'image/jpeg',
-            'image/png',
-            'image/gif',
-            'image/webp',
-            'text/plain',
-            'application/pdf',
-            'application/json',
-          ];
-
           if (allowedTypes.includes(file.mimetype)) {
             cb(null, true);
           } else {
-            cb(new Error(`File type ${file.mimetype} is not allowed`));
+            cb(ApiError.badRequest(`File type ${file.mimetype} is not allowed`));
           }
         },
       });
@@ -184,7 +187,19 @@ export function createModelRoutes(
   const parseBodyForRoute: RequestHandler = (req, res, next) => {
     const modelId = req.params['modelId'] || '';
     const multerMiddleware = createDynamicMulterMiddleware(modelId);
-    multerMiddleware(req, res, next);
+    multerMiddleware(req, res, (err?: unknown) => {
+      if (!err || err instanceof ApiError || err instanceof multer.MulterError) {
+        next(err);
+        return;
+      }
+      // Files are kept in memory, so what is left to fail is parsing the body, and
+      // busboy reports that as a plain Error. Its text goes to the log only.
+      logger.warn('Malformed multipart body', {
+        modelId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+      next(ApiError.badRequest('Malformed multipart body'));
+    });
   };
 
   /**
