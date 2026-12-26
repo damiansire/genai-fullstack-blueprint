@@ -189,7 +189,7 @@
 
 .images-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
   gap: 1rem;
 }
 
@@ -210,6 +210,9 @@
 .generated-image {
   width: 100%;
   height: auto;
+  /* A portrait image would be taller than the window. */
+  max-height: 80vh;
+  object-fit: contain;
   display: block;
   background: #f5f5f5;
 }

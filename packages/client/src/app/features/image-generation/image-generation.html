@@ -3,7 +3,7 @@
     <h1 class="gradient-title">
       <span aria-hidden="true">{{ icons.banana }}</span> Nano Banana - Image Generation
     </h1>
-    <p>Generate and edit images with Gemini 3.1 Flash Lite Image (Nano Banana 2 Lite)</p>
+    <p>Generate images with Gemini 3.1 Flash Lite Image (Nano Banana 2 Lite)</p>
   </header>
 
   <div class="feature-content feature-content--wide">
@@ -180,15 +180,16 @@
                           [src]="'data:' + image.mimeType + ';base64,' + image.data"
                           [alt]="'Generated image ' + ($index + 1)"
                           class="generated-image"
-                          width="512"
-                          height="512"
-                          loading="lazy"
-                          style="aspect-ratio: 1/1"
                         />
                         <div class="image-actions">
                           <a
                             [href]="'data:' + image.mimeType + ';base64,' + image.data"
-                            [download]="'gemini-generated-' + ($index + 1) + '.png'"
+                            [download]="
+                              'gemini-generated-' +
+                              ($index + 1) +
+                              '.' +
+                              image.mimeType.split('/')[1]
+                            "
                             class="btn-download"
                           >
                             <span aria-hidden="true">{{ icons.save }}</span> Download

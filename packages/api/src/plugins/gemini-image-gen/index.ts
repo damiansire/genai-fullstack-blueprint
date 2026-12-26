@@ -48,7 +48,7 @@ const inputImagesRequestSchema = z
 
 /**
  * Boundary schema for the Gemini `generateContent` response. Only the structure
- * we read in `extractOutputFromResponse` is pinned (candidates → content.parts
+ * we read in `process` and `extractOutputFromResponse` is pinned (candidates → content.parts
  * with optional `text` / `inlineData` / `thought`); everything else is
  * passthrough so the provider can add fields without breaking us.
  */
@@ -73,10 +73,12 @@ const geminiResponseSchema = z
               .object({ parts: z.array(geminiPartSchema).optional() })
               .passthrough()
               .optional(),
+            finishReason: z.string().optional(),
           })
           .passthrough(),
       )
       .optional(),
+    promptFeedback: z.object({ blockReason: z.string().optional() }).passthrough().optional(),
   })
   .passthrough();
 
@@ -220,8 +222,26 @@ export class ModelStrategy implements IModelStrategy<
 
       logger.info(`✅ Gemini API responded in ${processingTime}ms`);
 
+      const blockReason = response.promptFeedback?.blockReason;
+      if (blockReason) {
+        throw ApiError.validation(`Gemini blocked this prompt (${blockReason}).`);
+      }
+
       // Extract images and text from response
       const output = this.extractOutputFromResponse(response);
+
+      // Google answers 200 without an image when it declines to draw. The reason
+      // is in the finish reason or in the text, unless only text was asked for.
+      const modalities = params.responseModalities ?? [];
+      const wantsImage = modalities.length === 0 || modalities.includes('Image');
+      if (wantsImage && output.images.length === 0) {
+        const finishReason = response.candidates?.[0]?.finishReason ?? 'UNKNOWN';
+        throw new ApiError(
+          502,
+          `Gemini returned no image (finish reason: ${finishReason}).` +
+            (output.text ? ` It answered: ${output.text}` : ''),
+        );
+      }
 
       logger.info(`📊 Generated ${output.images.length} image(s)`);
       if (output.text) {
