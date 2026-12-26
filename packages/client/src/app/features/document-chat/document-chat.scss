@@ -5,7 +5,10 @@
 
 .chat-layout {
   display: flex;
-  height: calc(100vh - 120px);
+  // In a short window the heading and the notice (up to 20rem) left the panels
+  // no room, and nothing could scroll to the send button. The page scrolls
+  // instead, and the panels keep at least 18rem, as in the narrow layout.
+  height: max(calc(100vh - 120px), 38rem);
   width: 100%;
   gap: 1.5rem;
 }
