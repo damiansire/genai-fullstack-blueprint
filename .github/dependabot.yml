@@ -1,0 +1,88 @@
+version: 2
+
+updates:
+  # One lockfile at the root covers both workspaces.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # Majors come one per PR, so the default of 5 would let a few pending ones
+    # block every other update.
+    open-pull-requests-limit: 10
+    groups:
+      # Security fixes arrive in a single PR. Majors stay apart: they need reading.
+      security:
+        applies-to: security-updates
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
+      # The @angular/* packages have exact peers on each other, and angular-eslint
+      # follows the Angular major, so one of them alone does not install.
+      angular:
+        patterns:
+          - '@angular/*'
+          - angular-eslint
+          - '@angular-eslint/*'
+      # A library and its types describe the same version.
+      express:
+        patterns:
+          - express
+          - '@types/express'
+      multer:
+        patterns:
+          - multer
+          - '@types/multer'
+      cors:
+        patterns:
+          - cors
+          - '@types/cors'
+      # @eslint/js has a peer on the eslint major it was released for.
+      eslint-major:
+        patterns:
+          - eslint
+          - '@eslint/js'
+        update-types:
+          - major
+      # Without majors: one that cannot be installed yet would hold back the rest.
+      dev-dependencies:
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # Angular 22 and typescript-eslint 8 only accept typescript <6.1, so with a
+      # newer one `npm ci` fails with ERESOLVE. Remove this entry when both ranges
+      # accept the latest version:
+      #   npm view @angular/compiler-cli peerDependencies.typescript
+      #   npm view typescript-eslint peerDependencies.typescript
+      - dependency-name: typescript
+        versions:
+          - '>=6.1.0'
+      # These types follow the Node line of `engines`, CI and the Docker images: with
+      # newer ones, code that calls an API missing from that line still compiles.
+      # Raise the major by hand together with them.
+      - dependency-name: '@types/node'
+        update-types:
+          - version-update:semver-major
+
+  # Both images use the same Node line as ci.yml and `engines`. A new major is a
+  # reminder to raise the three together, not something to merge on its own.
+  - package-ecosystem: docker
+    directory: /.docker
+    schedule:
+      interval: weekly
+    groups:
+      docker:
+        patterns:
+          - '*'
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns:
+          - '*'
