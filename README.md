@@ -47,7 +47,7 @@ The Angular app abandons NgModules in favor of a **100% Standalone Component arc
 | Area           | Technology         | Description                                                                                                                                                |
 | -------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Frontend**   | **Angular 22**     | Modern framework for building UIs using Standalone Components, Signal Forms, Signals for state management, and `ChangeDetectionStrategy.OnPush` for optimal performance. |
-| **Backend**    | **Node.js v22+**   | Uses "Built-in over dependencies" strategy: native SQLite, Worker Threads for CPU tasks, `fetch` API, and native test runner.                              |
+| **Backend**    | **Node.js**        | Node 24.15 or 26 and up; CI and the Docker images run 26. Uses "Built-in over dependencies" strategy: native SQLite, Worker Threads for CPU tasks, `fetch` API, and native test runner. |
 |                | **Express.js**     | Minimalist framework for building RESTful APIs.                                                                                                            |
 |                | **Multer**         | Middleware for handling file uploads (multipart/form-data).                                                                                                |
 | **AI**         | **Google Gemini**  | API for multimodal (text and image) content generation.                                                                                                    |
@@ -64,7 +64,7 @@ Follow these steps to set up and run the project locally.
 
 Make sure you have the following installed:
 
-- **Node.js** (v22 or higher) and **npm**
+- **Node.js** (24.15 or 26 and up) and **npm**
 - **Angular CLI** (`npm install -g @angular/cli`)
 - **Docker** and **Docker Compose** (optional)
 

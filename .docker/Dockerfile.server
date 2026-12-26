@@ -6,7 +6,7 @@
 # uses). `node --experimental-strip-types` cannot resolve the project's `.js`
 # import specifiers to their `.ts` siblings, so `tsx` is the runtime of record.
 #
-# node:24 (not 22): the API imports `node:sqlite` WITHOUT the --experimental-sqlite
+# node:26: the API imports `node:sqlite` WITHOUT the --experimental-sqlite
 # flag, which is only flag-free on Node >= 23.4. This also matches the Node the CI
 # test/build job runs on, so "green in CI" and "runs in the container" stay in sync.
 #
@@ -15,7 +15,7 @@
 # startup with `Error loading shared library ld-linux-x86-64.so.2` and the server
 # never boots. slim provides glibc + libstdc++; libgomp1 (OpenMP) is added below
 # because onnxruntime's runtime needs it and slim does not ship it by default.
-FROM node:24-slim
+FROM node:26-slim
 
 WORKDIR /app
 

@@ -19,8 +19,9 @@ Prefer the platform's native capabilities over third-party packages. Concretely:
 
 Monorepo with npm workspaces:
 
-- `packages/api` — Node.js (v22+) / Express backend. Runs TypeScript natively
-  via `node --experimental-strip-types` (no build step). Clean Architecture.
+- `packages/api` — Node.js / Express backend. Needs Node 24.15 or 26 and up; CI
+  and the Docker images run 26. Runs TypeScript natively via
+  `node --experimental-strip-types` (no build step). Clean Architecture.
 - `packages/client` — Angular 22 frontend. Standalone components, Signals,
   zoneless, `@defer`, `inject()`.
 

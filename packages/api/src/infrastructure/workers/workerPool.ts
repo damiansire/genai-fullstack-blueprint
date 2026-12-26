@@ -1,4 +1,4 @@
-import { Worker, TransferListItem } from 'node:worker_threads';
+import { Worker, type Transferable as TransferListItem } from 'node:worker_threads';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as os from 'node:os';
@@ -48,7 +48,7 @@ export class WorkerPool {
 
     worker.on('message', (msg) => this.handleMessage(worker, msg));
     worker.on('error', (err) => {
-      console.error(`Worker error: ${err.message}`);
+      console.error(`Worker error: ${err instanceof Error ? err.message : String(err)}`);
       // Reject the in-flight task; the 'exit' handler replaces the worker.
       this.failWorkerTask(worker, err instanceof Error ? err : new Error(String(err)));
     });

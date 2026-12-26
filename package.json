@@ -39,7 +39,7 @@
     "url": "https://github.com/damiansire/genai-fullstack-blueprint/issues"
   },
   "engines": {
-    "node": ">=24.0.0"
+    "node": "^24.15.0 || >=26.0.0"
   },
   "devDependencies": {
     "concurrently": "^10.1.0"

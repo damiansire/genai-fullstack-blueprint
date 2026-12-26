@@ -21,7 +21,7 @@
   "description": "",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/damiansire/GenAI-Scaffold.git",
+    "url": "git+https://github.com/damiansire/genai-fullstack-blueprint.git",
     "directory": "packages/api"
   },
   "prettier": {
@@ -43,7 +43,7 @@
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/multer": "^2.3.0",
-    "@types/node": "^24.19.5",
+    "@types/node": "^26.6.12",
     "eslint": "^10.5.0",
     "prettier": "^3.10.3",
     "ts-node-dev": "^2.0.0",
