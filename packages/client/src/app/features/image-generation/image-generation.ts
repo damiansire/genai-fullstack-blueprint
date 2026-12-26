@@ -74,13 +74,13 @@ export class ImageGeneration {
   });
 
   aspectRatios = [
-    { value: '1:1', label: 'Square (1:1)', resolution: '1024×1024' },
-    { value: '2:3', label: 'Portrait (2:3)', resolution: '832×1248' },
-    { value: '3:2', label: 'Landscape (3:2)', resolution: '1248×832' },
-    { value: '16:9', label: 'Widescreen (16:9)', resolution: '1344×768' },
-    { value: '9:16', label: 'Mobile (9:16)', resolution: '768×1344' },
-    { value: '4:3', label: 'Classic (4:3)', resolution: '1184×864' },
-    { value: '21:9', label: 'Ultrawide (21:9)', resolution: '1536×672' },
+    { value: '1:1', label: 'Square (1:1)' },
+    { value: '2:3', label: 'Portrait (2:3)' },
+    { value: '3:2', label: 'Landscape (3:2)' },
+    { value: '16:9', label: 'Widescreen (16:9)' },
+    { value: '9:16', label: 'Mobile (9:16)' },
+    { value: '4:3', label: 'Classic (4:3)' },
+    { value: '21:9', label: 'Ultrawide (21:9)' },
   ];
 
   examples = [

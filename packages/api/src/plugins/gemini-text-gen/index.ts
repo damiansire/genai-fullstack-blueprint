@@ -4,10 +4,7 @@ import { z } from 'zod';
 
 import { ApiError } from '../../core/ApiError.js';
 import { logger } from '../../core/logger.js';
-import {
-  resilientTransport,
-  TransportHttpError,
-} from '../../infrastructure/http/resilient-transport.js';
+import { generateContent } from '../../infrastructure/ai/gemini-client.js';
 
 /**
  * Boundary schema for the Gemini `generateContent` response. Only what we read
@@ -108,42 +105,6 @@ interface GeminiTextGenOutput {
   };
 }
 
-/**
- * The provider key, from the same variable as `gemini-image-gen`. The sample
- * value of env.example counts as missing: the start scripts load that file, so
- * without a .env it would be sent to Google as if it were a key.
- */
-function readApiKey(): string {
-  const apiKey = process.env['GEMINI_API_KEY']?.trim();
-  if (!apiKey || /^your[-_]/i.test(apiKey)) {
-    throw ApiError.serviceUnavailable(
-      'GEMINI_API_KEY is missing. Set it in the .env file of the server and restart the API.',
-    );
-  }
-  return apiKey;
-}
-
-/**
- * Provider errors are logged and some routes return them, and Google can quote
- * the key in one (a suspended key comes back as `api_key:<the key>`).
- */
-function withoutKey(error: unknown, apiKey: string): unknown {
-  const redact = (text: string) => text.replaceAll(apiKey, '[redacted]');
-
-  if (error instanceof TransportHttpError) {
-    return new TransportHttpError(
-      error.status,
-      redact(error.bodyText),
-      error.isRetryable,
-      error.retryAfterMs,
-    );
-  }
-  if (error instanceof Error && error.message.includes(apiKey)) {
-    return new Error(redact(error.message));
-  }
-  return error;
-}
-
 /** Gemini text generation through `generateContent`. */
 export class ModelStrategy implements IModelStrategy<
   GeminiTextGenInput,
@@ -151,7 +112,6 @@ export class ModelStrategy implements IModelStrategy<
 > {
   // Stable, no shutdown date announced: https://ai.google.dev/gemini-api/docs/deprecations
   private readonly modelName = 'gemini-3.5-flash-lite';
-  private readonly baseUrl = 'https://generativelanguage.googleapis.com/v1beta/models';
 
   async process(
     params: GeminiTextGenInput,
@@ -162,14 +122,13 @@ export class ModelStrategy implements IModelStrategy<
     if (!params.prompt || typeof params.prompt !== 'string') {
       throw ApiError.badRequest('Prompt is required and must be a string');
     }
-    const apiKey = readApiKey();
 
     logger.info('Processing Gemini text request', {
       promptLength: params.prompt.length,
       maxTokens: params.maxTokens ?? DEFAULT_MAX_TOKENS,
     });
 
-    const response = await this.generate(params, apiKey);
+    const response = await this.generate(params);
     const output = this.extractOutput(response);
     const processingTime = Math.round(performance.now() - startTime);
 
@@ -196,27 +155,18 @@ export class ModelStrategy implements IModelStrategy<
     };
   }
 
-  private async generate(params: GeminiTextGenInput, apiKey: string): Promise<GeminiTextResponse> {
-    try {
-      return await resilientTransport.fetchJson(
-        `${this.baseUrl}/${this.modelName}:generateContent`,
-        {
-          method: 'POST',
-          // In a header and not in the URL, which proxies and logs keep.
-          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-          body: JSON.stringify({
-            contents: [{ role: 'user', parts: [{ text: params.prompt }] }],
-            generationConfig: {
-              maxOutputTokens: params.maxTokens ?? DEFAULT_MAX_TOKENS,
-              ...(params.stopSequences?.length ? { stopSequences: params.stopSequences } : {}),
-            },
-          }),
+  private generate(params: GeminiTextGenInput): Promise<GeminiTextResponse> {
+    return generateContent(
+      this.modelName,
+      {
+        contents: [{ role: 'user', parts: [{ text: params.prompt }] }],
+        generationConfig: {
+          maxOutputTokens: params.maxTokens ?? DEFAULT_MAX_TOKENS,
+          ...(params.stopSequences?.length ? { stopSequences: params.stopSequences } : {}),
         },
-        geminiTextResponseSchema,
-      );
-    } catch (error) {
-      throw withoutKey(error, apiKey);
-    }
+      },
+      geminiTextResponseSchema,
+    );
   }
 
   private extractOutput(response: GeminiTextResponse): GeminiTextGenOutput {

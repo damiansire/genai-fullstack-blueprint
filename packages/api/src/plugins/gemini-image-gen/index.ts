@@ -2,7 +2,7 @@ import { IModelStrategy, ProcessContext, ModelOutput } from '../../domain/ai/str
 import { performance } from 'node:perf_hooks';
 import { z } from 'zod';
 import { logger } from '../../core/logger.js';
-import { resilientTransport } from '../../infrastructure/http/resilient-transport.js';
+import { generateContent } from '../../infrastructure/ai/gemini-client.js';
 import { ApiError } from '../../core/ApiError.js';
 
 /**
@@ -49,12 +49,13 @@ const inputImagesRequestSchema = z
 /**
  * Boundary schema for the Gemini `generateContent` response. Only the structure
  * we read in `extractOutputFromResponse` is pinned (candidates → content.parts
- * with optional `text` / `inlineData`); everything else is passthrough so the
- * provider can add fields without breaking us.
+ * with optional `text` / `inlineData` / `thought`); everything else is
+ * passthrough so the provider can add fields without breaking us.
  */
 const geminiPartSchema = z
   .object({
     text: z.string().optional(),
+    thought: z.boolean().optional(),
     inlineData: z
       .object({ data: z.string(), mimeType: z.string().optional() })
       .passthrough()
@@ -154,26 +155,18 @@ export const configSchema = {
 };
 
 /**
- * Gemini 2.5 Flash Image Generation Strategy (Nano Banana)
+ * Gemini 3.1 Flash Lite Image strategy (Nano Banana 2 Lite), the replacement
+ * that Google names for gemini-2.5-flash-image, which shuts down on 2027-03-15:
+ * https://ai.google.dev/gemini-api/docs/deprecations
  * Supports text-to-image and image editing capabilities
  */
 export class ModelStrategy implements IModelStrategy<
   GeminiImageGenInput,
   ModelOutput<GeminiImageGenOutput>
 > {
-  readonly modelName = 'gemini-2.5-flash-image';
+  readonly modelName = 'gemini-3.1-flash-lite-image';
   readonly description =
-    'Gemini 2.5 Flash Image Generation - Text-to-Image, Image Editing, Style Transfer';
-
-  constructor() {
-    const apiKey = process.env['GEMINI_API_KEY'];
-
-    if (!apiKey) {
-      logger.warn(
-        'GEMINI_API_KEY not found in environment variables. Image generation will fail. Please set GEMINI_API_KEY in your .env file',
-      );
-    }
-  }
+    'Gemini 3.1 Flash Lite Image - Text-to-Image, Image Editing, Style Transfer';
 
   /**
    * Process image generation request
@@ -200,11 +193,6 @@ export class ModelStrategy implements IModelStrategy<
         );
       }
 
-      // Check for API key
-      if (!process.env['GEMINI_API_KEY']) {
-        throw new Error('GEMINI_API_KEY is not configured. Please set it in your .env file.');
-      }
-
       // Build the content parts for the request
       const parts = this.buildContentParts(params);
 
@@ -216,31 +204,16 @@ export class ModelStrategy implements IModelStrategy<
       };
 
       if (params.responseModalities && params.responseModalities.length > 0) {
-        config.responseModalities = params.responseModalities;
+        // Our schema says 'Image', Google's reference says 'IMAGE':
+        // https://ai.google.dev/api/generate-content
+        config.responseModalities = params.responseModalities.map((name) => name.toUpperCase());
       }
 
-      // Call Gemini through the shared resilient transport (header-aware retry +
-      // backoff). No hand-rolled fetch/retry per plugin.
-      logger.info('Calling Gemini API via resilient transport...');
+      logger.info('Calling Gemini API...');
 
-      const apiKey = process.env['GEMINI_API_KEY'];
-      if (!apiKey) {
-        // Fail fast: never send a placeholder credential to Google. A missing
-        // key is a configuration error, not something to mask behind a 401.
-        throw new Error('GEMINI_API_KEY is not configured. Please set it in your .env file.');
-      }
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${this.modelName}:generateContent?key=${apiKey}`;
-
-      const response = await resilientTransport.fetchJson(
-        url,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ role: 'user', parts }],
-            generationConfig: config,
-          }),
-        },
+      const response = await generateContent(
+        this.modelName,
+        { contents: [{ role: 'user', parts }], generationConfig: config },
         geminiResponseSchema,
       );
       const processingTime = Math.round(performance.now() - startTime);
@@ -324,6 +297,9 @@ export class ModelStrategy implements IModelStrategy<
 
       if (candidate?.content && candidate.content.parts) {
         for (const part of candidate.content.parts) {
+          // Drafts of a model that thinks, not the picture that was asked for.
+          if (part.thought) continue;
+
           // Extract text
           if (part.text) {
             if (!output.text) {
