@@ -82,7 +82,7 @@ describe('Doc Chat says that it does not read the document', () => {
     expect(page.querySelector('app-model-response')?.textContent).toMatch(
       /Tenants are kept apart\./,
     );
-    expect(page.querySelector('app-model-response')).toHaveProperty('streamText', '');
+    expect(page.querySelector('app-model-response')).toHaveProperty('isStreaming', false);
     expect(notices()).toHaveLength(2);
     expect(notices()[1]).toMatch(/does not use any document/i);
     expectNoClaims();
