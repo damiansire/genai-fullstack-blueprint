@@ -12,7 +12,7 @@ import { DocumentChat } from './document-chat';
  * These render the real template, with the child components left as plain
  * elements, so neither notice can be dropped without a test failing.
  */
-describe('Doc Chat says that it does not read the document', () => {
+describe('Doc Chat', () => {
   let fixture: ComponentFixture<DocumentChat>;
   let page: HTMLElement;
   const gateway = vi.fn(
@@ -53,13 +53,13 @@ describe('Doc Chat says that it does not read the document', () => {
     );
   }
 
-  it('before an answer', () => {
+  it('says that nothing reads the document before an answer', () => {
     expect(notices()).toHaveLength(1);
     expect(notices()[0]).toMatch(/stays in your browser and nothing reads it/i);
     expectNoClaims();
   });
 
-  it('once a file is chosen, without showing any content for it', () => {
+  it('says it once a file is chosen, without showing any content for it', () => {
     fixture.componentInstance.selectedDocument.set(new File(['secret'], 'contract.pdf'));
     fixture.detectChanges();
 
@@ -68,7 +68,7 @@ describe('Doc Chat says that it does not read the document', () => {
     expectNoClaims();
   });
 
-  it('after an answer, which shows once and only had the question', async () => {
+  it('says it with the answer, which only had the question', async () => {
     const chat = fixture.componentInstance;
     chat.selectedDocument.set(new File(['secret'], 'contract.pdf'));
     chat.prompt.set('How are tenants kept apart?');
@@ -86,5 +86,24 @@ describe('Doc Chat says that it does not read the document', () => {
     expect(notices()).toHaveLength(2);
     expect(notices()[1]).toMatch(/does not use any document/i);
     expectNoClaims();
+  });
+
+  it('sends the same question again on Retry, and keeps a new draft', async () => {
+    gateway.mockResolvedValueOnce(
+      new Response('event: error\ndata: {"message":"GEMINI_API_KEY is missing."}\n\n'),
+    );
+    const chat = fixture.componentInstance;
+    chat.prompt.set('How are tenants kept apart?');
+    chat.onSubmit();
+    await vi.waitFor(() => expect(chat.activeError()).toBe('GEMINI_API_KEY is missing.'));
+    chat.prompt.set('a new draft');
+
+    page.querySelector('app-model-response')!.dispatchEvent(new Event('retry'));
+    await vi.waitFor(() => expect(chat.activeResponse()).not.toBeNull());
+
+    const questions = gateway.mock.calls.map(([, init]) => JSON.parse(String(init.body)).prompt);
+    expect(questions).toEqual(['How are tenants kept apart?', 'How are tenants kept apart?']);
+    expect(chat.activeError()).toBeNull();
+    expect(chat.prompt()).toBe('a new draft');
   });
 });

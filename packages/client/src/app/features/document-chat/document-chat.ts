@@ -26,6 +26,8 @@ export class DocumentChat {
 
   // Chat State
   prompt = signal('');
+  /** Sending clears the field, so Retry reads the question from here. */
+  private lastQuestion = '';
 
   loadSession(id: string): void {
     this.activeSessionId.set(id);
@@ -49,14 +51,23 @@ export class DocumentChat {
   onSubmit(): void {
     if (!this.prompt().trim()) return;
 
+    this.ask(this.prompt());
+    this.prompt.set('');
+  }
+
+  /** Sends the same question again, and leaves alone what is typed in the field. */
+  onRetry(): void {
+    if (this.lastQuestion) this.ask(this.lastQuestion);
+  }
+
+  private ask(question: string): void {
+    this.lastQuestion = question;
     this.aiStream.startStream('google-text-bison', {
       // The question as it is: a mention of a document would make the model invent one.
-      prompt: this.prompt(),
+      prompt: question,
       maxTokens: 512,
       stream: true,
     });
-
-    this.prompt.set('');
   }
 
   // Response computed from stream
