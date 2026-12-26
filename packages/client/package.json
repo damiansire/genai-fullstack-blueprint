@@ -8,7 +8,7 @@
     "build:prod": "ng build --configuration=production",
     "watch": "ng build --watch --configuration development",
     "test": "vitest",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "typecheck": "ngc --noEmit -p tsconfig.app.json && ngc --noEmit -p tsconfig.spec.json",
     "lint": "eslint .",
     "format": "prettier --write \"src/**/*.{ts,html,scss,json}\"",
     "format:check": "prettier --check \"src/**/*.{ts,html,scss,json}\""
@@ -49,6 +49,7 @@
     "@angular/build": "^22.3.2",
     "@angular/cli": "^22.3.2",
     "@angular/compiler-cli": "^22.3.4",
+    "@types/node": "^24.6.2",
     "angular-eslint": "^22.5.0",
     "eslint": "^10.5.0",
     "jsdom": "^29.0.0",
