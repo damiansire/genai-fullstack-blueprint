@@ -56,7 +56,7 @@
       <!-- Right: Chat Interface -->
       <div class="chat-panel">
         <div class="chat-history">
-          @if (!activeResponse() && !aiStream.isStreaming()) {
+          @if (!activeResponse() && !aiStream.isStreaming() && !activeError()) {
             <div class="empty-chat">
               <span class="big-icon" aria-hidden="true">{{ icons.spark }}</span>
               <p>Ask the model a question.</p>
