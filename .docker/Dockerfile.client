@@ -2,7 +2,7 @@
 # Stage 1: Build the Angular application
 # node:24 matches the root `engines` (>=24), the server image and the CI job;
 # Angular 22 itself needs ^22.22.3 || ^24.15.0 || >=26.
-FROM node:24-alpine AS builder
+FROM node:26-alpine AS builder
 
 # Set working directory
 WORKDIR /app
