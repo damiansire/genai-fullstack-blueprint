@@ -44,7 +44,7 @@
     "zod": "^4.4.2"
   },
   "devDependencies": {
-    "@analogjs/vite-plugin-angular": "^2.5.0",
+    "@analogjs/vite-plugin-angular": "^2.9.8",
     "@angular-eslint/template-parser": "^22.5.0",
     "@angular/build": "^22.3.2",
     "@angular/cli": "^22.3.2",
