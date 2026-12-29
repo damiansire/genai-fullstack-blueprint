@@ -1,5 +1,5 @@
 import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
-import { FormField } from '@angular/forms/signals';
+import { type FieldTree, FormField } from '@angular/forms/signals';
 
 @Component({
   selector: 'app-image-model-form',
@@ -9,7 +9,15 @@ import { FormField } from '@angular/forms/signals';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ImageModelForm {
-  form = input.required<any>();
+  form = input.required<
+    FieldTree<{
+      language: string;
+      maxResults: number;
+      confidenceThreshold: number;
+      includeBoundingBoxes: boolean;
+      outputFormat: string;
+    }>
+  >();
   loading = input(false);
   hasFile = input(false);
   submitForm = output<void>();

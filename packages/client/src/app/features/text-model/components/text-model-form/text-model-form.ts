@@ -1,5 +1,5 @@
 import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
-import { FormField } from '@angular/forms/signals';
+import { type FieldTree, FormField } from '@angular/forms/signals';
 
 @Component({
   selector: 'app-text-model-form',
@@ -9,7 +9,7 @@ import { FormField } from '@angular/forms/signals';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TextModelForm {
-  form = input.required<any>();
+  form = input.required<FieldTree<{ prompt: string; maxTokens: number }>>();
   loading = input(false);
   submitForm = output<void>();
   resetForm = output<void>();
