@@ -97,6 +97,39 @@ describe('Authorization boundaries', () => {
     assert.equal(res.status, 201, 'the admin path still works');
   });
 
+  describe('POST /api/tools/register answers 400 and saves nothing', () => {
+    const register = (body?: unknown) =>
+      fetch(`${base}/api/tools/register`, {
+        method: 'POST',
+        headers: {
+          ...NO_KEEPALIVE,
+          'x-api-key': ADMIN_KEY,
+          ...(body !== undefined && { 'content-type': 'application/json' }),
+        },
+        ...(body !== undefined && { body: JSON.stringify(body) }),
+      });
+
+    it('without a body', async () => {
+      assert.equal((await register()).status, 400);
+    });
+
+    it('when the description is not text', async () => {
+      const name = 'itest_bad_description';
+      assert.equal((await register({ name, description: { a: 1 }, schema: {} })).status, 400);
+
+      const saved = await fetch(`${base}/api/tools/${name}`, {
+        headers: { ...NO_KEEPALIVE, 'x-api-key': ADMIN_KEY },
+      });
+      assert.equal(saved.status, 404);
+    });
+
+    it('without a schema, and it says which field is missing', async () => {
+      const res = await register({ name: 'itest_no_schema', description: 'no schema' });
+      assert.equal(res.status, 400);
+      assert.match(await res.text(), /schema/);
+    });
+  });
+
   it('rejects a WebSocket upgrade with no API key', async () => {
     assert.match(await upgradeStatusLine(port, {}), /401/);
   });
