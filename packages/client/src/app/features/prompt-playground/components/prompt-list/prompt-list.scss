@@ -1,0 +1,89 @@
+:host {
+  display: flex;
+}
+
+.sidebar {
+  width: 300px;
+  background: var(--surface-2);
+  border-radius: 16px;
+  border: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+
+  .sidebar-header {
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid var(--border-color);
+    background: var(--surface-3);
+
+    h3 {
+      margin: 0;
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-2);
+      font-weight: 600;
+    }
+  }
+
+  .prompt-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    flex: 1;
+
+    li {
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .prompt-btn {
+      width: 100%;
+      background: none;
+      border: none;
+      padding: 1rem 1.5rem;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      transition: all 0.2s ease;
+      color: var(--text-1);
+
+      &:hover {
+        background: var(--surface-3);
+      }
+
+      &.active {
+        background: var(--primary-color-alpha);
+        border-left: 4px solid var(--primary-color);
+        padding-left: calc(1.5rem - 4px);
+      }
+
+      .prompt-name {
+        overflow-wrap: anywhere;
+        font-weight: 500;
+      }
+
+      .prompt-date {
+        font-size: 0.75rem;
+        color: var(--text-3);
+      }
+    }
+  }
+
+  .loading-state,
+  .empty-state {
+    padding: 2rem;
+    text-align: center;
+    color: var(--text-3);
+    font-size: 0.9rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .sidebar {
+    width: 100%;
+    max-height: 14rem;
+  }
+}
