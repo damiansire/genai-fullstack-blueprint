@@ -9,7 +9,7 @@
   max-width: 1000px;
   margin: 0 auto;
   gap: 1.5rem;
-  padding-bottom: 2rem;
+  padding: 1.5rem 1.5rem 2rem;
 }
 
 .dashboard-header {
@@ -83,9 +83,8 @@
 
   .circular-chart {
     display: block;
-    margin: 0 auto;
-    max-width: 80%;
-    max-height: 250px;
+    width: 100%;
+    height: 100%;
   }
 
   .circle-bg {
@@ -174,7 +173,7 @@
 .error-state {
   text-align: center;
   padding: 3rem 1.5rem;
-  border: 1px solid var(--border-color, #ff475733);
+  border: 1px solid #ff475733;
   border-radius: 12px;
   background: #ff47570f;
 
