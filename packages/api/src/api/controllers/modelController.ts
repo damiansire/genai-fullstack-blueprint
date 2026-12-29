@@ -18,6 +18,32 @@ import {
 import { ListModelsUseCase } from '../../application/useCases/list-models.usecase.js';
 
 /**
+ * Takes the tokens of an answer from the caller's quota. One that comes from the
+ * cache never reached the provider, and its metadata still has the count of the
+ * call that produced it.
+ *
+ * Call it before sending the answer: by then it is already cached, so one that is
+ * cut halfway and not charged would be free from there on.
+ */
+async function chargeTokens(res: Response, result: any): Promise<void> {
+  const store = res.locals['tokenStore'];
+  const totalTokens = result.metadata?.usageMetadata?.totalTokenCount || 0;
+  if (!store || result.cached || totalTokens === 0) return;
+
+  const identifier = res.locals['rateLimitIdentifier'];
+  try {
+    await store.consume(identifier, totalTokens, res.locals['rateLimitWindowMs']);
+    logger.info(`Consumed ${totalTokens} tokens for ${identifier}`);
+  } catch (err) {
+    logger.error(
+      'Failed to consume tokens in store',
+      {},
+      err instanceof Error ? err : new Error(String(err)),
+    );
+  }
+}
+
+/**
  * Create the model controller with ModelFactory dependency
  * @param modelFactory - Instance of ModelFactory
  * @returns Express controller function
@@ -100,25 +126,7 @@ export function createModelController(modelFactory: ModelFactory) {
         },
       };
 
-      // Handle token rate limiting consumption
-      const store = res.locals['tokenStore'];
-      const totalTokens = result.metadata?.usageMetadata?.totalTokenCount || 0;
-
-      if (store && totalTokens > 0) {
-        const identifier = res.locals['rateLimitIdentifier'];
-        const windowMs = res.locals['rateLimitWindowMs'];
-
-        try {
-          await store.consume(identifier, totalTokens, windowMs);
-          logger.info(`Consumed ${totalTokens} tokens for ${identifier}`);
-        } catch (err) {
-          logger.error(
-            'Failed to consume tokens in store',
-            {},
-            err instanceof Error ? err : new Error(String(err)),
-          );
-        }
-      }
+      await chargeTokens(res, result);
 
       logger.info(`Controller: Use Case '${modelId}' completed successfully`, {
         processingTime: `${processingTime}ms`,
@@ -219,6 +227,7 @@ export function createStreamController(modelFactory: ModelFactory) {
       };
 
       const result = await invokeModelUseCase.execute(dto);
+      await chargeTokens(res, result);
 
       // Every plugin returns the ModelOutput envelope `{ result, metadata }`, so
       // the text lives at `result.result.text`. Reading `result.text` yielded
@@ -242,7 +251,6 @@ export function createStreamController(modelFactory: ModelFactory) {
       // Predictive Rate Limiting Setup
       const store = res.locals['tokenStore'];
       const identifier = res.locals['rateLimitIdentifier'];
-      const windowMs = res.locals['rateLimitWindowMs'];
       const maxAllowedTokens = 1000;
       let estimatedTokens = 0;
 
@@ -313,20 +321,6 @@ export function createStreamController(modelFactory: ModelFactory) {
         // recognize (previously `event: done` + `{}`, which neither parsed).
         res.write('data: [DONE]\n\n');
         res.end();
-
-        const totalTokens = result.metadata?.usageMetadata?.totalTokenCount || 0;
-        if (store && totalTokens > 0) {
-          try {
-            await store.consume(identifier, totalTokens, windowMs);
-            logger.info(`[Stream] Consumed ${totalTokens} tokens for ${identifier}`);
-          } catch (err) {
-            logger.error(
-              '[Stream] Failed to consume tokens',
-              {},
-              err instanceof Error ? err : new Error(String(err)),
-            );
-          }
-        }
       };
 
       await drainStream();
