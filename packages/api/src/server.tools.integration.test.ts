@@ -105,9 +105,13 @@ describe('Tool Registry over HTTP', () => {
     assert.deepEqual(tools.map((tool) => tool.name).sort(), SEEDED);
   });
 
-  // Last: it fills the registry past the cap.
-  it('accepts only a positive whole number as limit, and caps it at 20', async () => {
+  // The tests from here on fill the registry past the cap, so they go last.
+  const fillTheRegistry = () => {
     for (let i = 0; i < 25; i++) registerTool(`bulk_${i}`, 'filler', { type: 'object' });
+  };
+
+  it('accepts only a positive whole number as limit, and caps it at 20', async () => {
+    fillTheRegistry();
     const count = async (limit?: number) =>
       ((await (await search({ query: '', limit })).json()) as SearchBody).count;
 
@@ -119,5 +123,29 @@ describe('Tool Registry over HTTP', () => {
     for (const limit of [-1, 0, 1.5, '3', 'all', null, true]) {
       assert.equal((await search({ query: '', limit })).status, 400, JSON.stringify(limit));
     }
+  });
+
+  it('applies the same limit to search_tools over MCP', async () => {
+    fillTheRegistry();
+    const callSearch = async (args: Record<string, unknown>) => {
+      const response = await handleMcpRequest({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: { name: 'search_tools', arguments: args },
+      });
+      return response?.result as { isError?: boolean; content: Array<{ text: string }> };
+    };
+    const count = async (args: Record<string, unknown>) =>
+      JSON.parse((await callSearch(args)).content[0]!.text).length;
+
+    assert.equal(await count({ query: '', limit: 3 }), 3);
+    assert.equal(await count({ query: '', limit: 100 }), 20);
+    assert.equal(await count({ query: '' }), 5);
+    assert.equal(await count({ query: null, limit: null }), 5);
+
+    const wrong = await callSearch({ query: '', limit: -1 });
+    assert.equal(wrong.isError, true);
+    assert.match(wrong.content[0]!.text, /"limit" must be a positive whole number/);
   });
 });
