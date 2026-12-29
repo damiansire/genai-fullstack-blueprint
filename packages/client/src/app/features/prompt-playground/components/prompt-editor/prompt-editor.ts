@@ -6,6 +6,7 @@ import { type FieldTree, FormField } from '@angular/forms/signals';
   selector: 'app-prompt-editor',
   imports: [CommonModule, FormField],
   templateUrl: './prompt-editor.html',
+  styleUrl: './prompt-editor.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PromptEditorComponent {

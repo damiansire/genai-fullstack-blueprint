@@ -5,6 +5,7 @@ import { CommonModule } from '@angular/common';
   selector: 'app-prompt-list',
   imports: [CommonModule],
   templateUrl: './prompt-list.html',
+  styleUrl: './prompt-list.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PromptListComponent {
