@@ -45,6 +45,9 @@ export default tseslint.config(
     rules: {
       // `x != null` es el chequeo idiomático de null-y-undefined a la vez; permitirlo.
       '@angular-eslint/template/eqeqeq': ['error', { allowNullOrUndefined: true }],
+      // `$any()` turns off the type check of a template. The prompt editor could not open for
+      // months because of a mistake that it was hiding.
+      '@angular-eslint/template/no-any': 'error',
       // (3) a11y de teclado: lo clickeable debe ser operable por teclado y enfocable.
       '@angular-eslint/template/click-events-have-key-events': 'error',
       '@angular-eslint/template/mouse-events-have-key-events': 'error',
