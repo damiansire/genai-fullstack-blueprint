@@ -5,10 +5,10 @@
 
 .chat-layout {
   display: flex;
-  // In a short window the heading and the notice (up to 20rem) left the panels
+  // In a short window the heading and the notice (up to 23rem) left the panels
   // no room, and nothing could scroll to the send button. The page scrolls
   // instead, and the panels keep at least 18rem, as in the narrow layout.
-  height: max(calc(100vh - 120px), 38rem);
+  height: max(calc(100vh - 120px), 41rem);
   width: 100%;
   gap: 1.5rem;
 }
@@ -19,6 +19,8 @@
   flex-direction: column;
   height: 100%;
   gap: 1.5rem;
+  // The gap of the layout already separates it from the chat history.
+  padding: 1.5rem 1.5rem 1.5rem 0;
   overflow: hidden;
 }
 
@@ -151,7 +153,6 @@
   small {
     margin-top: 0.5rem;
     font-size: 0.8rem;
-    opacity: 0.8;
   }
 }
 
@@ -260,5 +261,9 @@
     height: auto;
     max-height: 12rem;
     overflow-y: auto;
+  }
+
+  .rag-container {
+    padding: 0 1.5rem 1.5rem;
   }
 }
