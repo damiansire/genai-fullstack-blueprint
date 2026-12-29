@@ -98,7 +98,10 @@ export class RegisterToolUseCase extends UseCase<
       throw ApiError.badRequest('schema must be a valid JSON object');
     }
 
-    registerTool(dto.name, dto.description, dto.schema, dto.category ?? 'general');
+    const saved = registerTool(dto.name, dto.description, dto.schema, dto.category ?? 'general');
+    if (!saved) {
+      throw ApiError.serviceUnavailable('The tool could not be saved. Try again.');
+    }
     return { registered: true, name: dto.name };
   }
 }
