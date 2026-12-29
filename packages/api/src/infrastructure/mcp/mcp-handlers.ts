@@ -13,6 +13,10 @@
  * No MCP SDK, no external transport libraries. Pure Node.js.
  */
 
+import {
+  ToolSearchUseCase,
+  type ToolSearchDTO,
+} from '../../application/useCases/tool-search.usecase.js';
 import { modelFactory } from '../ai/factory.js';
 import { dbService } from '../database/db.js';
 import { CPUWorkerService } from '../workers/workerPool.js';
@@ -149,10 +153,13 @@ const handlers: Record<string, Handler> = {
       let resultData: unknown;
 
       if (params.name === 'search_tools') {
-        // JIT Tool Search (Patrón 1) — read from SQLite
-        const query = (params.arguments?.['query'] as string) ?? '';
-        const limit = (params.arguments?.['limit'] as number) ?? 5;
-        resultData = dbService.searchTools(query, limit);
+        // JIT Tool Search (Patrón 1). The use case checks the limit and caps it, as over HTTP.
+        // Some clients send null for a field that they leave out.
+        const { query, limit } = (params.arguments ?? {}) as Partial<ToolSearchDTO>;
+        resultData = await new ToolSearchUseCase().execute({
+          query: query ?? '',
+          ...(limit != null && { limit }),
+        });
       } else {
         // Delegate to the Worker Pool (existing infra from prior sessions)
         resultData = await CPUWorkerService.executeTool(params.name, params.arguments ?? {});
