@@ -8,8 +8,6 @@ import {
 } from '../../application/useCases/tool-search.usecase.js';
 import { ApiError } from '../../core/ApiError.js';
 
-// The database logs a value it cannot save and goes on, so whatever gets past this
-// is answered as registered without being there.
 const registerToolBody = z.object({
   name: z.string().min(1),
   description: z.string().min(1),

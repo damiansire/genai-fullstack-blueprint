@@ -607,18 +607,20 @@ export class DatabaseService extends EventEmitter {
     description: string,
     schemaJson: object,
     category: string = 'general',
-  ): void {
-    if (!this.insertToolStmt) return;
+  ): boolean {
+    if (!this.insertToolStmt) return false;
     try {
       const now = new Date().toISOString();
       this.insertToolStmt.run(name, description, JSON.stringify(schemaJson), category, now, now);
       logger.info(`[ToolRegistry] Registered tool: ${name}`, { category });
+      return true;
     } catch (error) {
       logger.error(
         'Failed to register tool',
         { name },
         error instanceof Error ? error : new Error(String(error)),
       );
+      return false;
     }
   }
 
