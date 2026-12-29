@@ -2,7 +2,7 @@
   <h2>{{ prompt().name }}</h2>
   <button
     class="save-btn"
-    [disabled]="isSaving() || $any(promptForm()).invalid()"
+    [disabled]="isSaving() || promptForm()().invalid()"
     (click)="onSubmit.emit()"
   >
     <span class="icon" aria-hidden="true">{{ icons.save }}</span>
@@ -31,7 +31,7 @@
     <input
       id="promptDescription"
       type="text"
-      [formField]="$any(promptForm()).description"
+      [formField]="promptForm().description"
       placeholder="What is this prompt used for?"
     />
   </div>
@@ -40,28 +40,24 @@
     <label for="promptContent">System Prompt Content *</label>
     <textarea
       id="promptContent"
-      [formField]="$any(promptForm()).content"
-      [class.error]="
-        $any(promptForm()).content().touched() && $any(promptForm()).content().errors().length
-      "
+      [formField]="promptForm().content"
+      [class.error]="promptForm().content().touched() && promptForm().content().errors().length"
       [attr.aria-invalid]="
-        $any(promptForm()).content().touched() && $any(promptForm()).content().errors().length
-          ? true
-          : null
+        promptForm().content().touched() && promptForm().content().errors().length ? true : null
       "
       aria-describedby="content-error"
       placeholder="You are a helpful assistant..."
       style="flex: 1"
     ></textarea>
 
-    @if ($any(promptForm()).content().touched() && $any(promptForm()).content().errors().length) {
+    @if (promptForm().content().touched() && promptForm().content().errors().length) {
       <div
         id="content-error"
         class="error-message"
         role="alert"
         style="color: var(--color-error); margin-top: 0.5rem; font-size: 0.875rem"
       >
-        {{ $any(promptForm()).content().errors()[0].message }}
+        {{ promptForm().content().errors()[0].message }}
       </div>
     }
   </div>
