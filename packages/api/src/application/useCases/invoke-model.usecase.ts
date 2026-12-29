@@ -162,11 +162,17 @@ export class InvokeModelUseCase extends UseCase<InvokeModelDTO, any> {
       }
 
       const fallbackId = getFallbackChain().find(
-        (candidateId) => candidateId !== modelId && this.modelFactory.isRegistered(candidateId),
+        (id) =>
+          id !== modelId &&
+          this.modelFactory.isRegistered(id) &&
+          this.modelFactory.create(id).answersWith === strategy.answersWith,
       );
 
       if (!fallbackId) {
-        throw error;
+        logger.warn(`Model ${modelId} circuit is OPEN and no fallback gives the same answer`);
+        throw ApiError.serviceUnavailable(
+          'This model is not available right now. Try again in a minute.',
+        );
       }
 
       logger.warn(`Model ${modelId} circuit is OPEN, falling back to ${fallbackId}`);

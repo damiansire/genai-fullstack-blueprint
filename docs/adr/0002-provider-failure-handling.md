@@ -34,7 +34,8 @@ Three layers, each with a single implementation:
    configuration, not code: `FALLBACK_MODEL_CHAIN` (comma-separated modelIds,
    default `openai-gpt-4o-mini,llama-3.1-8b`). An unconfigured or unregistered
    fallback is skipped rather than fatal, so the same code runs with zero, one
-   or many alternate providers. The degraded response is marked with a
+   or many alternate providers. So is one that answers with something else: an
+   image request never goes to a text model. The degraded response is marked with a
    `[SYSTEM_FALLBACK]` system message so downstream consumers can tell a
    fallback answer from a primary one.
 
