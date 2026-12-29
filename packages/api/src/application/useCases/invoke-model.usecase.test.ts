@@ -1,5 +1,5 @@
 // Stability: 1 - Experimental (node:test)
-import { describe, it, afterEach } from 'node:test';
+import { after, afterEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   stableStringify,
@@ -120,6 +120,68 @@ describe('InvokeModelUseCase / processWithFallback (falls into the second real p
       'an OPEN breaker must fast-fail, never invoking the primary strategy again',
     );
     assert.equal(secondaryCalls, 2);
+  });
+});
+
+describe('InvokeModelUseCase / processWithFallback only accepts the same kind of answer', () => {
+  const realEnv = process.env['FALLBACK_MODEL_CHAIN'];
+
+  after(() => {
+    if (realEnv === undefined) delete process.env['FALLBACK_MODEL_CHAIN'];
+    else process.env['FALLBACK_MODEL_CHAIN'] = realEnv;
+  });
+
+  /** Fails the model until its breaker opens, and returns how the last call ended. */
+  async function askUntilTheBreakerOpens(factory: ModelFactory, modelId: string) {
+    const useCase = new InvokeModelUseCase(factory) as any;
+    const ask = () =>
+      useCase.processWithFallback(factory.create(modelId), modelId, { prompt: 'a cat' }, {});
+    await assert.rejects(ask);
+    await assert.rejects(ask);
+    return ask();
+  }
+
+  it('does not send an image request to a text model', async () => {
+    process.env['FALLBACK_MODEL_CHAIN'] = 'kind-text';
+    const factory = new ModelFactory();
+    let textCalls = 0;
+    factory.register('kind-image', () => ({
+      answersWith: 'image',
+      process: async () => {
+        throw new Error('the image provider is down');
+      },
+    }));
+    factory.register('kind-text', () => ({
+      process: async () => {
+        textCalls++;
+        return { text: 'I cannot draw' };
+      },
+    }));
+
+    await assert.rejects(askUntilTheBreakerOpens(factory, 'kind-image'), {
+      statusCode: 503,
+      message: 'This model is not available right now. Try again in a minute.',
+    });
+    assert.equal(textCalls, 0, 'the prompt must not reach a provider that cannot answer it');
+  });
+
+  it('goes on to the next one of the chain that gives an image', async () => {
+    process.env['FALLBACK_MODEL_CHAIN'] = 'kind-text-2,kind-image-3';
+    const factory = new ModelFactory();
+    factory.register('kind-image-2', () => ({
+      answersWith: 'image',
+      process: async () => {
+        throw new Error('the image provider is down');
+      },
+    }));
+    factory.register('kind-text-2', () => ({ process: async () => ({ text: 'I cannot draw' }) }));
+    factory.register('kind-image-3', () => ({
+      answersWith: 'image',
+      process: async () => ({ result: { images: ['a cat'] } }),
+    }));
+
+    const answer = await askUntilTheBreakerOpens(factory, 'kind-image-2');
+    assert.deepEqual(answer.result.images, ['a cat']);
   });
 });
 

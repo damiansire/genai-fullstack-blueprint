@@ -166,6 +166,7 @@ export class ModelStrategy implements IModelStrategy<
   GeminiImageGenInput,
   ModelOutput<GeminiImageGenOutput>
 > {
+  readonly answersWith = 'image';
   readonly modelName = 'gemini-3.1-flash-lite-image';
   readonly description =
     'Gemini 3.1 Flash Lite Image - Text-to-Image, Image Editing, Style Transfer';

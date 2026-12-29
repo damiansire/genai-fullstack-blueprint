@@ -9,6 +9,12 @@ export type { ProcessContext, ModelMetadata, ModelOutput } from './types.js';
  */
 export interface IModelStrategy<TInput, TOutput> {
   /**
+   * What the model answers with, when it is not text. When a provider is down,
+   * only a model that answers with the same can take its place.
+   */
+  readonly answersWith?: 'image' | 'scanned-text';
+
+  /**
    * Process input data using the model strategy
    * @param params - Input parameters for processing
    * @param context - Context information (API keys, user info, etc.)

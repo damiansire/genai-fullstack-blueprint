@@ -128,6 +128,7 @@ export class ModelStrategy implements IModelStrategy<
   GoogleVisionOCRInput,
   ModelOutput<GoogleVisionOCROutput>
 > {
+  readonly answersWith = 'scanned-text';
   private readonly modelName = 'vision-ocr-v1';
 
   /**
