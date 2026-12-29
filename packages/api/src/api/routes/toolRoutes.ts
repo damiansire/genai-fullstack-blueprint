@@ -1,4 +1,5 @@
 import { Router, Request, Response, NextFunction, RequestHandler } from 'express';
+import { z } from 'zod';
 import { apiKeyAuth, requirePermissions } from '../middleware/apiKeyAuth.js';
 import {
   ToolSearchUseCase,
@@ -6,6 +7,15 @@ import {
   RegisterToolUseCase,
 } from '../../application/useCases/tool-search.usecase.js';
 import { ApiError } from '../../core/ApiError.js';
+
+// The database logs a value it cannot save and goes on, so whatever gets past this
+// is answered as registered without being there.
+const registerToolBody = z.object({
+  name: z.string().min(1),
+  description: z.string().min(1),
+  schema: z.record(z.string(), z.unknown()),
+  category: z.string().optional(),
+});
 
 /**
  * Tool Registry Routes — Patrón 1: JIT Tool Search
@@ -86,17 +96,17 @@ export function createToolRoutes(postAuthChain: RequestHandler[] = []): Router {
     requirePermissions(['admin']),
     async (req: Request, res: Response, next: NextFunction) => {
       try {
-        const dto = req.body as {
-          name?: string;
-          description?: string;
-          schema?: object;
-          category?: string;
-        };
+        const body = registerToolBody.safeParse(req.body);
+        if (!body.success) {
+          const fields = body.error.issues.map((issue) => issue.path.join('.') || 'body');
+          throw ApiError.badRequest(`Missing or invalid: ${fields.join(', ')}`);
+        }
+        const { name, description, schema, category } = body.data;
         const result = await registerToolUseCase.execute({
-          name: dto.name ?? '',
-          description: dto.description ?? '',
-          schema: dto.schema ?? {},
-          ...(dto.category !== undefined && { category: dto.category }),
+          name,
+          description,
+          schema,
+          ...(category !== undefined && { category }),
         });
         res.status(201).json(result);
       } catch (err) {
